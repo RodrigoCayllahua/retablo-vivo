@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Escanear · Retablo Vivo</title>
+<meta name="theme-color" content="#FBF7F1"><link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/assets/icon-192.png">
+<link rel="stylesheet" href="/css/app.css">
+<script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+<script src="/vendor/mindar-image-aframe.prod.js"></script>
+<style>
+html,body{background:var(--bg);overflow:hidden;height:100%}
+a-scene{position:fixed;inset:0}
+.hud{position:fixed;left:0;right:0;z-index:10;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 14px 0}
+.hud *{pointer-events:auto}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{background:rgba(255,255,255,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);border:2px solid var(--ink);padding:8px 12px;font:600 13px Inter;text-decoration:none}
+.chip b{color:var(--red);font-family:Oswald;letter-spacing:.04em}
+#escaneo{position:fixed;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none}
+.marco{width:min(72vw,320px);aspect-ratio:1;position:relative}
+.marco i{position:absolute;width:44px;height:44px;border:4px solid var(--gold)}
+.marco i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}.marco i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.marco i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}.marco i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.marco .linea{position:absolute;left:6%;right:6%;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);box-shadow:0 0 18px var(--gold);animation:barrido 2.2s ease-in-out infinite}
+@keyframes barrido{0%,100%{top:8%}50%{top:90%}}
+.marco p{position:absolute;top:calc(100% + 16px);left:-20%;right:-20%;text-align:center;color:var(--ink);font:600 15px Inter}.marco p span{background:rgba(255,255,255,.9);padding:7px 12px;border:2px solid var(--ink)}
+#subt{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:10;text-align:center;pointer-events:none}
+#subt span{display:inline-block;background:rgba(255,255,255,.92);color:var(--ink);border:2px solid var(--ink);font:500 16px/1.45 Inter;padding:9px 14px;max-width:560px;border-left:3px solid var(--gold);opacity:0;transform:translateY(8px);transition:.35s}
+#subt span.on{opacity:1;transform:none}
+#titulo{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 64px);z-index:10;text-align:center;pointer-events:none;opacity:0}
+#titulo h2{display:inline-block;font:700 clamp(24px,7vw,38px) Oswald;text-transform:uppercase;color:var(--red);background:rgba(255,255,255,.9);padding:4px 14px;border:2px solid var(--ink)}
+#titulo small{display:block;color:var(--green);font:700 11px Inter;letter-spacing:.25em;text-transform:uppercase}
+.acciones{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:10;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 10px}
+.acciones .btn{font-size:13px;padding:11px 13px}
+#inicio{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 35%,#FFF0CC,#FBF7F1 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--ink);padding:24px}
+#inicio img{width:min(70vw,300px);filter:drop-shadow(0 12px 24px rgba(225,10,10,.2));margin-bottom:14px}
+#inicio h1{font:700 34px Oswald;text-transform:uppercase}#inicio p{color:var(--muted);margin:10px 0 22px;max-width:330px;line-height:1.5}
+#guia{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#FBF7F1;color:var(--ink);max-height:70svh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .35s;box-shadow:0 -6px 0 var(--red)}
+#guia.on{transform:none}
+#guia header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:2px solid var(--ink)}
+#msgs{overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.m{padding:9px 12px;max-width:85%;font-size:15px;line-height:1.45}.m.yo{align-self:flex-end;background:var(--ink);color:#fff}.m.guia{align-self:flex-start;background:#fff;border:2px solid var(--ink)}
+#guia form{display:flex;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px)}
+#guia form .btn{padding:10px 14px}
+.oculto{display:none!important}
+</style></head>
+<body>
+<div id="inicio">
+  <img src="/assets/retablo.png" alt="">
+  <h1>Retablo <span style="color:var(--red)">Vivo</span></h1>
+  <p id="inicioTxt">Sube el volumen 🔊 y prepárate para apuntar la cámara a la tarjeta de tu retablo.</p>
+  <button class="btn red" id="empezar" style="font-size:18px;padding:16px 26px">✦ Comenzar</button>
+</div>
+
+<div class="hud"><div class="bar">
+  <a class="chip" href="/">← Inicio</a>
+  <span class="chip oculto" id="badge"></span>
+  <button class="chip" id="mute" aria-label="Silenciar">🔊</button>
+</div></div>
+<div id="escaneo"><div class="marco"><i></i><i></i><i></i><i></i><div class="linea"></div><p><span>Apunta a tu retablo o a su tarjeta</span></p></div></div>
+<div id="titulo"><small id="tSub">Retablo ayacuchano</small><h2 id="tNom"></h2></div>
+<div id="subt"><span></span></div>
+<div class="acciones oculto" id="acciones">
+  <a class="btn ghost" id="verSin">▶ Sin AR</a>
+  <a class="btn green" id="holo">✦ Holograma</a>
+  <button class="btn red oculto" id="preg">💬 Pregúntale</button>
+</div>
+
+<section id="guia"><header><b class="O">Pregúntale al retablo</b><button class="btn ghost" id="cerrar" style="padding:6px 10px">✕</button></header>
+  <div id="msgs"><div class="m guia">¡Hola! Pregúntame sobre esta escena, sus personajes o su música.</div></div>
+  <form id="fg"><input id="q" placeholder="Escribe tu pregunta…" maxlength="300" autocomplete="off"><button class="btn red">Enviar</button></form>
+</section>
+
+<a-scene id="escena" mindar-image="imageTargetSrc: /assets/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: yes; filterMinCF: 0.0001; filterBeta: 0.001"
+  color-space="sRGB" renderer="colorManagement: true; antialias: true; alpha: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+</a-scene>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script type="module">
+import { api, toast, subtitulos, exigirVisitante, registrarSW, activarQR, pases, paseDe, puedeVer, esAdmin } from '/js/comun.js';
+const v = exigirVisitante(); if (!v) throw 0;
+registrarSW();
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const [escenas, config] = await Promise.all([api('/escenas'), api('/config').catch(() => ({}))]);
+// QR único: /r/<clave> llega aquí como ?q=<clave>
+let ejemplar = null;
+const q = params.get('q');
+if (q) {
+  try { ejemplar = await activarQR(q); history.replaceState(null, '', '/ar'); }
+  catch (e) { bloquear(e.message); throw e; }
+} else ejemplar = pases()[0] || null;
+if (!ejemplar && !esAdmin()) { bloquear('Esta experiencia es solo para quien compró un Retablo Vivo. Escanea el QR de la tarjeta que vino con tu retablo.'); throw 0; }
+const codigo = ejemplar?.codigo || '';
+function bloquear(msg) {
+  $('inicioTxt').textContent = msg;
+  $('empezar').outerHTML = '<a class="btn red" href="/mapa" style="font-size:16px;padding:14px 22px">🗺 ¿Dónde comprar?</a>';
+}
+if (ejemplar?.demo) { $('badge').innerHTML = '<b>DEMOSTRACIÓN</b>'; $('badge').classList.remove('oculto'); $('inicioTxt').textContent = `Demostración · ${ejemplar.nombre}. Sube el volumen 🔊 y apunta la cámara al retablo o a su tarjeta.`; }
+else if (ejemplar) { $('badge').innerHTML = `Ejemplar <b>${String(ejemplar.numero).padStart(2, '0')}/${ejemplar.total}</b>`; $('badge').classList.remove('oculto'); $('inicioTxt').textContent = `${ejemplar.nombre} · ejemplar ${ejemplar.numero} de ${ejemplar.total}. Sube el volumen 🔊 y apunta la cámara a tu retablo o a su tarjeta.`; }
+else $('inicioTxt').textContent = 'Modo vendedor: puedes probar todas las escenas.';
+
+// ---------- texturas generadas (brillo y estrellas) ----------
+function textura(dibujar, s = 256) { const c = document.createElement('canvas'); c.width = c.height = s; dibujar(c.getContext('2d'), s); return c.toDataURL(); }
+const BRILLO = textura((g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,214,90,.95)'); r.addColorStop(.35, 'rgba(242,183,5,.45)'); r.addColorStop(1, 'rgba(242,183,5,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
+const ESTRELLA = textura((g, s) => {
+  const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.2, 'rgba(255,230,150,.8)'); r.addColorStop(1, 'rgba(255,200,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, s, s); g.fillStyle = '#fff';
+  g.beginPath(); g.moveTo(s / 2, 0); g.lineTo(s * .54, s * .46); g.lineTo(s, s / 2); g.lineTo(s * .54, s * .54); g.lineTo(s / 2, s); g.lineTo(s * .46, s * .54); g.lineTo(0, s / 2); g.lineTo(s * .46, s * .46); g.fill();
+}, 128);
+const RAYOS = textura((g, s) => { g.translate(s / 2, s / 2); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); const l = g.createLinearGradient(0, 0, 0, -s / 2); l.addColorStop(0, 'rgba(242,183,5,.55)'); l.addColorStop(1, 'rgba(242,183,5,0)'); g.fillStyle = l; g.beginPath(); g.moveTo(-6, 0); g.lineTo(0, -s / 2); g.lineTo(6, 0); g.fill(); } }, 512);
+
+// ---------- construir cada escena sobre su marcador ----------
+const escenaEl = $('escena');
+const DISPOSICION = { // x, y, z (profundidad), alto, giro Y — la del centro sale más
+  nac: [{ x: 0, y: -.02, z: .3, h: .62 }, { x: -.56, y: 0, z: .14, h: .55, ry: 28 }, { x: .56, y: 0, z: .14, h: .55, ry: -28 }],
+  def: [{ x: 0, y: .02, z: .32, h: .66 }, { x: -.33, y: -.06, z: .18, h: .52 }, { x: .33, y: -.06, z: .22, h: .52 }] };
+const estado = {};
+const aspectos = {};
+const cargarAspecto = (src) => aspectos[src] ??= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth / i.naturalHeight); i.onerror = () => ok(.6); i.src = src; });
+
+// Cada escena puede tener varios marcadores (tarjeta impresa, retablo real cerrado o abierto)
+async function construirVista(e, targetIndex) {
+  const t = document.createElement('a-entity');
+  t.setAttribute('mindar-image-target', `targetIndex: ${targetIndex}`);
+  const raiz = document.createElement('a-entity'); raiz.setAttribute('scale', '0.001 0.001 0.001'); t.appendChild(raiz);
+  const add = (tag, attrs, padre = raiz) => { const el = document.createElement(tag); for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val); padre.appendChild(el); return el; };
+  add('a-image', { src: RAYOS, width: 1.7, height: 1.7, position: '0 0.05 0.02', material: 'transparent: true; depthWrite: false; blending: additive', animation: 'property: rotation; to: 0 0 360; loop: true; dur: 24000; easing: linear' });
+  add('a-image', { src: BRILLO, width: 1.3, height: 1.3, position: '0 0 0.04', material: 'transparent: true; depthWrite: false; blending: additive', animation: 'property: scale; from: 0.9 0.9 1; to: 1.08 1.08 1; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine' });
+  add('a-ring', { 'radius-inner': .56, 'radius-outer': .575, position: '0 0 0.06', material: 'color: #F2B705; shader: flat; transparent: true; opacity: .9', animation: 'property: scale; from: .96 .96 1; to: 1.04 1.04 1; dir: alternate; loop: true; dur: 1400; easing: easeInOutSine' });
+  const disp = DISPOSICION[e.id] || DISPOSICION.def;
+  const figs = [];
+  for (let i = 0; i < e.figuras.length; i++) {
+    const d = disp[i] || disp[0]; const asp = await cargarAspecto(e.figuras[i]);
+    const f = add('a-image', { src: e.figuras[i], height: d.h, width: d.h * asp, position: `${d.x} ${d.y} ${d.z}`, rotation: `0 ${d.ry || 0} 0`, scale: '0.001 0.001 0.001', material: 'transparent: true; alphaTest: 0.05; side: double' });
+    f.dataset.x = d.x; f.dataset.y = d.y; f.dataset.z = d.z; f.dataset.ry = d.ry || 0; figs.push(f);
+  }
+  for (let i = 0; i < 26; i++) { // chispas que suben
+    const x = (Math.random() - .5) * 1.1, y = -.5 + Math.random() * .3, s = .025 + Math.random() * .05, dur = 2600 + Math.random() * 3200;
+    add('a-image', { src: ESTRELLA, width: s, height: s, position: `${x} ${y} 0.1`, material: 'transparent: true; depthWrite: false; blending: additive',
+      animation: `property: position; to: ${x + (Math.random() - .5) * .2} ${y + .9 + Math.random() * .4} ${0.1 + Math.random() * .4}; loop: true; dur: ${dur}; delay: ${Math.random() * 3000}; easing: linear`,
+      animation__o: `property: material.opacity; from: 1; to: 0; loop: true; dur: ${dur}; delay: ${Math.random() * 3000}; easing: easeInQuad` });
+  }
+  escenaEl.appendChild(t);
+  const vista = { raiz, figs, timer: null };
+  t.addEventListener('targetFound', () => encontrado(e.id, vista));
+  t.addEventListener('targetLost', () => perdido(e.id, vista));
+}
+
+for (const e of escenas) {
+  const audio = new Audio(e.audio); audio.preload = 'auto';
+  estado[e.id] = { e, audio, subs: [], visto: false, visibles: 0 };
+  audio.addEventListener('loadedmetadata', () => { estado[e.id].subs = subtitulos(e.narracion, audio.duration); });
+  for (const ti of (e.targets || [e.target_index])) await construirVista(e, ti);
+}
+
+// ---------- comportamiento ----------
+let actual = null, silencio = false;
+function encontrado(id, vista) {
+  if (!puedeVer(id)) { mostrarAviso(`Esta escena (${estado[id].e.nombre}) es de otro ejemplar. ¡Consíguela en un punto de venta!`); return; }
+  const s = estado[id]; clearTimeout(vista.timer); clearTimeout(s.timer); s.visibles++;
+  const nuevo = actual !== id; actual = id;
+  if (navigator.vibrate) navigator.vibrate(30);
+  gsap.to('#escaneo', { opacity: 0, duration: .3 });
+  if (nuevo) { $('tNom').textContent = s.e.nombre; gsap.fromTo('#titulo', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: .6 }); gsap.to('#titulo', { opacity: 0, delay: 4, duration: .8 }); }
+  vista.raiz.setAttribute('animation__in', 'property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 700; easing: easeOutBack');
+  vista.figs.forEach((f, i) => {
+    const { x, y, z } = f.dataset; const ry = +f.dataset.ry;
+    f.setAttribute('animation__in', `property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 1100; delay: ${250 + i * 220}; easing: easeOutElastic`);
+    f.setAttribute('animation__bob', `property: position; from: ${x} ${y} ${z}; to: ${x} ${+y + .035} ${+z + .03}; dir: alternate; loop: true; dur: ${1300 + i * 260}; easing: easeInOutSine`);
+    f.setAttribute('animation__sway', `property: rotation; from: 0 ${ry - 4} -2; to: 0 ${ry + 4} 2; dir: alternate; loop: true; dur: ${1700 + i * 300}; easing: easeInOutSine`);
+  });
+  for (const [otro, o] of Object.entries(estado)) if (otro !== id) o.audio.pause();
+  if (!silencio) s.audio.play().catch(() => {});
+  $('verSin').href = `/escena?id=${id}`; $('holo').href = `/holograma?id=${id}`;
+  $('acciones').classList.remove('oculto');
+  if (!s.visto) { s.visto = true; api('/activaciones', { method: 'POST', body: { codigo: paseDe(id)?.codigo, escena: id, modo: 'ar' } }).catch(() => {}); }
+}
+let avisoT; function mostrarAviso(m) { clearTimeout(avisoT); toast(m); avisoT = setTimeout(() => {}, 3000); }
+function perdido(id, vista) {
+  if (!puedeVer(id)) return;
+  const s = estado[id];
+  vista.timer = setTimeout(() => {
+    vista.raiz.setAttribute('scale', '0.001 0.001 0.001'); vista.figs.forEach((f) => f.setAttribute('scale', '0.001 0.001 0.001'));
+    s.visibles = Math.max(0, s.visibles - 1);
+    if (s.visibles === 0) { s.audio.pause(); if (actual === id) { actual = null; gsap.to('#escaneo', { opacity: 1, duration: .3 }); mostrarSub(''); } }
+  }, 1200);
+}
+const subSpan = document.querySelector('#subt span');
+function mostrarSub(txt) { if (subSpan.textContent === txt) return; subSpan.classList.remove('on'); setTimeout(() => { subSpan.textContent = txt; if (txt) subSpan.classList.add('on'); }, 200); }
+setInterval(() => { if (!actual) return; const s = estado[actual]; const t = s.audio.currentTime; mostrarSub((s.subs.find((x) => t >= x.desde && t < x.hasta) || {}).texto || ''); }, 250);
+
+$('mute').onclick = () => { silencio = !silencio; $('mute').textContent = silencio ? '🔇' : '🔊'; Object.values(estado).forEach((s) => (s.audio.muted = silencio)); if (!silencio && actual) estado[actual].audio.play().catch(() => {}); };
+
+// Comenzar: el toque desbloquea el audio en iPhone y pide la cámara
+$('empezar').onclick = async () => {
+  for (const s of Object.values(estado)) { s.audio.muted = true; await s.audio.play().catch(() => {}); s.audio.pause(); s.audio.currentTime = 0; s.audio.muted = false; }
+  gsap.to('#inicio', { opacity: 0, duration: .4, onComplete: () => $('inicio').remove() });
+  const arranca = () => escenaEl.systems['mindar-image-system'].start();
+  escenaEl.hasLoaded ? arranca() : escenaEl.addEventListener('loaded', arranca);
+};
+escenaEl.addEventListener('arError', () => { toast('No se pudo abrir la cámara. Revisa los permisos o usa “Sin AR”.'); });
+
+// ---------- guía con IA (solo si el servidor la tiene activada) ----------
+if (config.guiaIA) $('preg').classList.remove('oculto');
+const historial = [];
+$('preg').onclick = () => $('guia').classList.add('on'); $('cerrar').onclick = () => $('guia').classList.remove('on');
+$('fg').onsubmit = async (ev) => {
+  ev.preventDefault(); const pregunta = $('q').value.trim(); if (!pregunta) return; $('q').value = '';
+  const burbuja = (rol, texto) => { const d = document.createElement('div'); d.className = 'm ' + rol; d.textContent = texto; $('msgs').appendChild(d); $('msgs').scrollTop = 1e6; return d; };
+  burbuja('yo', pregunta); const esp = burbuja('guia', '…');
+  try { const r = await api('/guia', { method: 'POST', body: { escena: actual || escenas[0].id, pregunta, historial } }); esp.textContent = r.respuesta; historial.push({ rol: 'yo', texto: pregunta }, { rol: 'guia', texto: r.respuesta }); }
+  catch (e) { esp.textContent = e.message; }
+};
+</script>
+</body></html>

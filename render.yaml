@@ -1,0 +1,23 @@
+# Despliegue gratuito en Render (https://render.com) → "New +" → "Blueprint" → elegir este repositorio
+services:
+  - type: web
+    name: retablo-vivo
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL       # cadena "Session pooler" de Supabase (con tu contraseña)
+        sync: false
+      - key: ADMIN_PASSWORD     # contraseña del panel del vendedor
+        sync: false
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: DEMO               # "1" muestra los QR de demostración en /demo; "0" los desactiva
+        value: "1"
+      - key: ANTHROPIC_API_KEY  # opcional: activa "Pregúntale al retablo"
+        sync: false

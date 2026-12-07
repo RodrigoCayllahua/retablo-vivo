@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1000px;height:1000px;font-family:Oswald}
+.c{width:1000px;height:1000px;position:relative;overflow:hidden;background:var(--bg)}
+.borde{position:absolute;inset:0;border:46px solid transparent;border-image:repeating-linear-gradient(45deg,#E10A0A 0 22px,#111 22px 30px,#F2B705 30px 52px,#111 52px 60px,#00976E 60px 82px,#111 82px 90px) 46}
+.marco{position:absolute;inset:70px;border:6px solid #111;background:var(--panel)}
+.tit{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:70px;color:#111;letter-spacing:2px;line-height:1}
+.sub{position:absolute;left:0;right:0;top:172px;text-align:center;font-size:34px;color:#E10A0A;letter-spacing:6px}
+.figs{position:absolute;left:110px;right:110px;bottom:150px;height:520px;display:flex;justify-content:space-around;align-items:flex-end}
+.figs img{height:var(--h,100%)}
+.flor{position:absolute;width:70px;height:70px}
+.pie{position:absolute;left:70px;right:70px;bottom:70px;height:80px;background:#111;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:38px;letter-spacing:3px}
+.pie b{color:#F2B705}
+.est{position:absolute;font-size:46px;color:#F2B705;text-shadow:0 0 0 #111}
+</style></head><body><div class="c" id="c"></div>
+<script>
+const p=new URLSearchParams(location.search);const id=p.get('e');
+const cfg={nac:{t:'NACIMIENTO',s:'AYACUCHANO',bg:'#E10A0A',panel:'#FDECEC',f:['nac_1','nac_0','nac_2'],h:['100%','88%','86%']},
+           tij:{t:'DANZA DE TIJERAS',s:'PATRIMONIO UNESCO',bg:'#00976E',panel:'#E3F3EC',f:['tij_0','tij_1','tij_2'],h:['100%','80%','62%']}}[id];
+const c=document.getElementById('c');c.style.setProperty('--bg',cfg.bg);c.style.setProperty('--panel',cfg.panel);
+let flores='';const cols=['#E10A0A','#F2B705','#7B3FA0','#1F4E8C','#00976E'];
+const pos=[[95,240],[835,240],[95,560],[835,560],[95,420],[835,420],[300,250],[630,250]];
+pos.forEach(([x,y],i)=>{const k=cols[i%5];flores+=`<svg class="flor" style="left:${x}px;top:${y}px" viewBox="0 0 40 40">${[0,72,144,216,288].map(a=>`<ellipse cx="20" cy="9" rx="6" ry="9" fill="${k}" stroke="#111" stroke-width="1.5" transform="rotate(${a+i*11} 20 20)"/>`).join('')}<circle cx="20" cy="20" r="5" fill="#F2B705" stroke="#111" stroke-width="1.5"/></svg>`});
+let est='';[[200,330,'★'],[760,330,'✦'],[480,240,'★'],[260,470,'✦'],[720,480,'★']].forEach(([x,y,s])=>est+=`<div class="est" style="left:${x}px;top:${y}px">${s}</div>`);
+c.innerHTML=`<div class="borde"></div><div class="marco"></div>${flores}${est}<div class="tit">${cfg.t}</div><div class="sub">${cfg.s}</div>
+<div class="figs">${cfg.f.map((f,i)=>`<img src="../public/assets/fig/${f}.png" style="--h:${cfg.h[i]}">`).join('')}</div>
+<div class="pie"><span>RETABLO <b>VIVO</b></span><span>HUAMANGA · AYACUCHO</span></div>`;
+</script></body></html>

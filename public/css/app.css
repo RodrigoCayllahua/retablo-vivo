@@ -1,0 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--red:#E10A0A;--red2:#FBE9E9;--green:#00976E;--green2:#E3F3EC;--gold:#F2B705;--ink:#0B0B0B;--muted:#5d6066;--bg:#FBF7F1}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:inherit}
+.O{font-family:Oswald,sans-serif;text-transform:uppercase;font-weight:700;letter-spacing:.01em}
+.band{height:10px;background:repeating-linear-gradient(90deg,var(--red) 0 22px,var(--gold) 22px 28px,var(--red) 28px 50px,var(--green) 50px 56px)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--ink);cursor:pointer;font:700 15px Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:13px 20px;background:#fff;color:var(--ink);box-shadow:4px 4px 0 var(--gold);text-decoration:none;transition:transform .15s,box-shadow .15s}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--gold)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red);box-shadow:4px 4px 0 var(--gold)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--red)}
+.btn.green{background:var(--green);color:#fff;border-color:var(--green);box-shadow:4px 4px 0 var(--gold)}
+.card{background:#fff;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--red)}
+.tag{display:inline-block;background:var(--red);color:#fff;font:800 11px Inter;letter-spacing:.2em;padding:5px 10px;text-transform:uppercase}
+.muted{color:var(--muted)}
+input,select{font:500 15px Inter;padding:11px 12px;border:2px solid var(--ink);background:#fff;width:100%}
+label{font:700 12px Inter;letter-spacing:.08em;text-transform:uppercase;display:block;margin:12px 0 5px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:var(--ink);border:2px solid var(--red);padding:12px 18px;font-weight:600;z-index:99;box-shadow:4px 4px 0 var(--red);opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}

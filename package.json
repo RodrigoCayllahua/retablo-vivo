@@ -1,0 +1,22 @@
+{
+  "name": "retablo-vivo",
+  "version": "1.0.0",
+  "description": "Retablo Vivo: el retablo ayacuchano que cobra vida con realidad aumentada, voz y música. Backend Express + API REST + PWA de realidad aumentada.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --watch --no-warnings server.js",
+    "local": "node --no-warnings --env-file=.env server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "author": "Andy Rodrigo Conde Cayllahua",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "express": "^4.22.3",
+    "pg": "^8.23.1"
+  }
+}
