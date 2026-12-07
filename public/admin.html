@@ -305,7 +305,10 @@ dialog::backdrop { background: rgba(14, 13, 12, 0.65); backdrop-filter: blur(4px
             <small>Sube una fotografía, compílala en tiempo real para AR y descarga su código QR listo para escanear.</small>
           </div>
         </div>
-        <a class="btn" href="/ar" target="_blank">Abrir escáner AR</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn green" href="/qr.pdf">Todos los QR en PDF</a>
+          <a class="btn" href="/ar" target="_blank">Abrir escáner AR</a>
+        </div>
       </div>
 
       <div class="studio-grid">
@@ -362,7 +365,8 @@ dialog::backdrop { background: rgba(14, 13, 12, 0.65); backdrop-filter: blur(4px
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap" id="prevActions">
-            <button class="btn light oculto" id="btnDescQR" type="button">Descargar QR PNG</button>
+            <button class="btn red oculto" id="btnPdfQR" type="button">Descargar PDF</button>
+            <button class="btn light oculto" id="btnDescQR" type="button">Descargar PNG</button>
             <button class="btn ghost-dark oculto" id="btnCopQR" type="button">Copiar enlace</button>
             <a class="btn green oculto" id="btnAbrirAR" href="/ar" target="_blank">Probar en cámara AR</a>
           </div>
@@ -416,7 +420,8 @@ dialog::backdrop { background: rgba(14, 13, 12, 0.65); backdrop-filter: blur(4px
   <div id="qImg" style="display:flex;justify-content:center;padding:12px;background:#fff;border-radius:16px;border:1px solid rgba(18,18,18,0.15)"></div>
   <input id="qUrl" readonly class="mono" style="margin-top:10px;font-size:12.5px">
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-    <button class="btn red" id="qDesc" type="button">Descargar PNG</button>
+    <button class="btn red" id="qPdf" type="button">Descargar PDF</button>
+    <button class="btn ghost" id="qDesc" type="button">PNG</button>
     <a class="btn green" id="qWa" target="_blank" rel="noopener">WhatsApp</a>
     <button class="btn ghost" id="qCopiar" type="button">Copiar</button>
     <button class="btn ghost" id="qNueva" type="button" title="Si la tarjeta se perdió">Cambiar QR</button>
@@ -433,6 +438,7 @@ dialog::backdrop { background: rgba(14, 13, 12, 0.65); backdrop-filter: blur(4px
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/vendor/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
 <script src="/vendor/mindar-image-aframe.prod.js"></script>
 <script type="module">
@@ -549,13 +555,17 @@ eAud.onchange = async () => {
   toast('Audio cargado para la escena AR');
 };
 
-function pintarQRPreview(url, titulo) {
+let ultimaImgExp = '', ultimoTitExp = '';
+function pintarQRPreview(url, titulo, imgData = '') {
   ultimaUrlQR = url;
+  ultimoTitExp = titulo;
+  ultimaImgExp = imgData;
   prevTit.textContent = titulo;
   prevQrBox.innerHTML = '';
   new QRCode(prevQrBox, { text: url, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
   prevQrBox.classList.remove('oculto');
   prevQrEmpty.classList.add('oculto');
+  btnPdfQR.classList.remove('oculto');
   btnDescQR.classList.remove('oculto');
   btnCopQR.classList.remove('oculto');
   btnAbrirAR.classList.remove('oculto');
@@ -563,10 +573,14 @@ function pintarQRPreview(url, titulo) {
   btnAbrirAR.href = `/ar?exp=${encodeURIComponent(clave)}`;
 }
 
-function descargarQR(container, nombreArchivo) {
+function qrDataUrlDe(container) {
   const cv = container.querySelector('canvas');
   const im = container.querySelector('img');
-  const src = cv ? cv.toDataURL('image/png') : im?.src;
+  return cv ? cv.toDataURL('image/png') : im?.src;
+}
+
+function descargarQR(container, nombreArchivo) {
+  const src = qrDataUrlDe(container);
   if (!src) return toast('QR aún no disponible');
   const a = document.createElement('a');
   a.href = src;
@@ -574,6 +588,43 @@ function descargarQR(container, nombreArchivo) {
   a.click();
 }
 
+function descargarQRenPDF(container, titulo, url, imgData = '', archivo = 'qr-retablo-vivo') {
+  const jsPDFCtor = window.jspdf?.jsPDF;
+  const qrSrc = qrDataUrlDe(container);
+  if (!jsPDFCtor || !qrSrc) return toast('PDF aún no disponible');
+  const doc = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  doc.setFillColor(24, 22, 21);
+  doc.rect(0, 0, 210, 24, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('RETABLO VIVO · CÓDIGO QR AR', 14, 15);
+
+  doc.setTextColor(20, 20, 20);
+  doc.setFontSize(18);
+  doc.text(String(titulo || 'Experiencia AR').slice(0, 60), 14, 38);
+
+  doc.setFillColor(250, 248, 245);
+  doc.setDrawColor(210, 205, 198);
+  doc.roundedRect(14, 46, 182, 130, 4, 4, 'FD');
+
+  doc.addImage(qrSrc, 'PNG', 22, 56, 70, 70);
+  if (imgData && imgData.startsWith('data:image/')) {
+    const fmt = imgData.includes('image/png') ? 'PNG' : 'JPEG';
+    doc.addImage(imgData, fmt, 102, 56, 86, 68);
+  }
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(70, 70, 70);
+  doc.text('1. Abre el Escáner AR (/ar) en tu celular o laptop.', 22, 142);
+  doc.text('2. Escanea este código QR con la cámara.', 22, 149);
+  doc.text('3. Apunta a la imagen objetivo para activar la animación 3D y audio.', 22, 156);
+  doc.setFontSize(8);
+  doc.text(url, 22, 168, { maxWidth: 168 });
+  doc.save(`${archivo}.pdf`);
+}
+
+btnPdfQR.onclick = () => descargarQRenPDF(prevQrBox, ultimoTitExp, ultimaUrlQR, ultimaImgExp, 'retablo-ar-qr');
 btnDescQR.onclick = () => descargarQR(prevQrBox, 'retablo-ar-qr');
 btnCopQR.onclick = async () => {
   if (!ultimaUrlQR) return;
@@ -625,7 +676,7 @@ fExp.onsubmit = async (ev) => {
     compBar.style.width = '100%';
     compTxt.textContent = 'Experiencia lista · apunta tu cámara al QR o a la imagen';
     const url = `${location.origin}/r/${creada.clave}`;
-    pintarQRPreview(url, creada.titulo);
+    pintarQRPreview(url, creada.titulo, creada.imagen_data);
     toast('Experiencia AR y QR creados');
     fExp.reset();
     eImgLabel.textContent = 'Seleccionar fotografía o ilustración (JPG, PNG, WEBP)';
@@ -640,8 +691,10 @@ fExp.onsubmit = async (ev) => {
   }
 };
 
+let expCache = [];
 async function cargarExperiencias() {
   const lista = await api('/experiencias');
+  expCache = lista;
   expListWrap.classList.toggle('oculto', !lista.length);
   expGrid.innerHTML = lista.map((c) => `
     <article class="glass-card exp-card">
@@ -670,6 +723,7 @@ async function cargarExperiencias() {
 
 function mostrarQRExp(clave, titulo) {
   const url = `${location.origin}/r/${clave}`;
+  const expItem = expCache.find((x) => x.clave === clave);
   qTit.textContent = 'QR de experiencia AR';
   qTxt.textContent = `${titulo} · Escanea con la cámara o abre desde /ar`;
   qImg.innerHTML = '';
@@ -679,6 +733,7 @@ function mostrarQRExp(clave, titulo) {
   qWa.href = `https://wa.me/?text=${encodeURIComponent(`Escanea este QR para ver "${titulo}" en Realidad Aumentada: ${url}`)}`;
   qCopiar.onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { qUrl.select(); } };
   qDesc.onclick = () => descargarQR(qImg, clave);
+  qPdf.onclick = () => descargarQRenPDF(qImg, titulo, url, expItem?.imagen_data || '', clave);
   dlgQR.showModal();
 }
 
@@ -743,6 +798,7 @@ async function mostrarQR(codigo, comprador = '', celular = '') {
   qWa.href = `https://wa.me/${tel ? (tel.length === 9 ? '51' + tel : tel) : ''}?text=${encodeURIComponent(msg)}`;
   qCopiar.onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { qUrl.select(); } };
   qDesc.onclick = () => descargarQR(qImg, ej.codigo);
+  qPdf.onclick = () => descargarQRenPDF(qImg, `${ej.codigo} · ${ej.escena}`, url, '', ej.codigo);
   qNueva.onclick = async () => { if (!confirm('¿Generar un QR nuevo? El QR anterior dejará de funcionar.')) return; await api(`/ejemplares/${codigo}/nueva-clave`, { method: 'POST' }); toast('QR cambiado'); mostrarQR(codigo, comprador, celular); };
   if (!dlgQR.open) dlgQR.showModal();
 }

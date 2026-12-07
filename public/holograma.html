@@ -70,19 +70,20 @@ html, body { background: #000; color: #fff; height: 100%; overflow: hidden; }
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script type="module">
-import { api, exigirVisitante, puedeVer } from '/js/comun.js';
+import { api, exigirVisitante, puedeVer, registrarSW, fadeAudio } from '/js/comun.js';
 import { montarEscena, CSS_ESCENA } from '/js/escena2d.js';
 (async () => {
 if (!exigirVisitante()) return;
+registrarSW();
 cssEsc.textContent = CSS_ESCENA;
 const id = new URLSearchParams(location.search).get('id') || 'nac';
 if (!puedeVer(id)) { location.replace('/ar'); return; }
 const e = await api('/escenas/' + id);
-const audio = new Audio(e.audio); audio.loop = true;
+const audio = new Audio(e.audio); audio.loop = true; audio.volume = 0;
 ir.onclick = async () => {
   try { await document.documentElement.requestFullscreen?.(); } catch {}
   try { await navigator.wakeLock?.request('screen'); } catch {}
-  guia.remove(); audio.play().catch(() => {});
+  guia.remove(); audio.play().catch(() => {}); fadeAudio(audio, 1, 700);
   document.querySelectorAll('.vista').forEach((v) => montarEscena(v, e, { holograma: true }));
   api('/activaciones', { method: 'POST', body: { escena: id, modo: 'holograma' } }).catch(() => {});
 };

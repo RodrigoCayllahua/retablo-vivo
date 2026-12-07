@@ -4,7 +4,7 @@
 <title>Escena 2D · Retablo Vivo</title><meta name="theme-color" content="#1a1817">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/css/app.css">
 <style>
-body { min-height: 100svh; overflow: hidden; }
+body { min-height: 100dvh; overflow: hidden; }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 #esc {
   position: fixed;
@@ -13,16 +13,16 @@ body { min-height: 100svh; overflow: hidden; }
 }
 .hud-top {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 12px);
-  left: 14px;
-  right: 14px;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 12px;
+  right: 12px;
   z-index: 6;
   max-width: 1060px;
   margin: 0 auto;
 }
 .title-badge {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 78px);
+  top: calc(env(safe-area-inset-top) + 72px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -32,19 +32,19 @@ body { min-height: 100svh; overflow: hidden; }
   border-radius: 999px;
   color: #ffffff;
   font-family: 'Oswald', sans-serif;
-  font-size: clamp(20px, 5vw, 32px);
+  font-size: clamp(18px, 4.8vw, 30px);
   text-transform: uppercase;
-  padding: 5px 22px;
+  padding: 5px 20px;
   white-space: nowrap;
 }
 #sub {
   position: fixed;
-  left: 14px;
-  right: 14px;
-  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
   z-index: 5;
   text-align: center;
-  min-height: 48px;
+  min-height: 44px;
 }
 #sub span {
   display: inline-block;
@@ -53,24 +53,26 @@ body { min-height: 100svh; overflow: hidden; }
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 18px;
-  padding: 10px 16px;
-  font-size: 15px;
+  padding: 9px 15px;
+  font-size: 13.5px;
   line-height: 1.45;
-  max-width: 560px;
+  max-width: 540px;
 }
 .ctl {
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
   display: flex;
-  gap: 10px;
-  padding: 8px 12px;
-  background: rgba(24, 22, 21, 0.65);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: rgba(24, 22, 21, 0.68);
   backdrop-filter: blur(22px);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
+  max-width: calc(100vw - 20px);
 }
 </style><style id="cssEsc"></style></head>
 <body>
@@ -85,14 +87,16 @@ body { min-height: 100svh; overflow: hidden; }
 <div id="sub"><span hidden></span></div>
 <div class="ctl">
   <button class="btn red" id="play" type="button">▶ Reproducir</button>
-  <a class="btn green" id="holo" href="/holograma?id=nac">Modo Holograma</a>
+  <button class="btn ghost-dark" id="modo" type="button" title="Cambiar entre narración y solo música">🔊 Voz</button>
+  <a class="btn green" id="holo" href="/holograma?id=nac">Holograma</a>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script type="module">
-import { api, toast, subtitulos, particulas, exigirVisitante, puedeVer, paseDe } from '/js/comun.js';
+import { api, toast, subtitulos, particulas, exigirVisitante, puedeVer, paseDe, registrarSW, fadeAudio } from '/js/comun.js';
 import { montarEscena, CSS_ESCENA } from '/js/escena2d.js';
 (async () => {
 if (!exigirVisitante()) return;
+registrarSW();
 cssEsc.textContent = CSS_ESCENA;
 const q = new URLSearchParams(location.search); const id = q.get('id') || 'nac'; const cod = paseDe(id)?.codigo;
 if (!puedeVer(id)) { location.replace('/ar'); return; }
@@ -101,22 +105,53 @@ try { e = await api('/escenas/' + id); } catch (err) { toast(err.message); retur
 nom.textContent = e.nombre; holo.href = '/holograma?id=' + id;
 particulas(fx, id === 'tij' ? ['#E10A0A', '#00976E', '#F2B705'] : ['#F2B705', '#E10A0A', '#0d3fa8']);
 montarEscena(document.getElementById('esc'), e);
-const audio = new Audio(e.audio); let subs = [], registrado = false;
-audio.onloadedmetadata = () => (subs = subtitulos(e.narracion, audio.duration));
+
+const audioVoz = new Audio(e.audio); audioVoz.volume = 0;
+const audioMus = e.audioMusica ? new Audio(e.audioMusica) : null;
+if (audioMus) { audioMus.loop = true; audioMus.volume = 0; }
+let soloMusica = false, subs = [], registrado = false;
+const pistaActual = () => (soloMusica && audioMus ? audioMus : audioVoz);
+
+audioVoz.onloadedmetadata = () => (subs = subtitulos(e.narracion, audioVoz.duration));
 const span = document.querySelector('#sub span');
-audio.ontimeupdate = () => {
-  const s = subs.find((x) => audio.currentTime >= x.desde && audio.currentTime < x.hasta);
+audioVoz.ontimeupdate = () => {
+  if (soloMusica) { span.hidden = true; return; }
+  const s = subs.find((x) => audioVoz.currentTime >= x.desde && audioVoz.currentTime < x.hasta);
   span.hidden = !s;
-  if (s && span.textContent !== s.texto) { span.textContent = s.texto; gsap.from(span, { y: 8, opacity: 0, duration: .3 }); }
+  if (s && span.textContent !== s.texto) { span.textContent = s.texto; gsap.from(span, { y: 6, opacity: 0, duration: .35, ease: 'power2.out' }); }
 };
-audio.onended = () => (play.textContent = '↻ Repetir');
+audioVoz.onended = () => (play.textContent = '↻ Repetir');
+
 play.onclick = () => {
-  if (audio.paused) {
-    audio.play(); play.textContent = '❚❚ Pausa';
+  const a = pistaActual();
+  if (a.paused) {
+    a.volume = 0;
+    a.play().catch(() => {});
+    fadeAudio(a, 1, 550);
+    play.textContent = '❚❚ Pausa';
     if (!registrado) { registrado = true; api('/activaciones', { method: 'POST', body: { codigo: cod || undefined, escena: id, modo: 'video' } }).catch(() => {}); }
   } else {
-    audio.pause(); play.textContent = '▶ Reproducir';
+    fadeAudio(a, 0, 380, () => a.pause());
+    play.textContent = '▶ Reproducir';
   }
+};
+
+modo.onclick = () => {
+  if (!audioMus) return;
+  const estabaSonando = !pistaActual().paused;
+  const pos = pistaActual().currentTime || 0;
+  const vieja = pistaActual();
+  soloMusica = !soloMusica;
+  modo.textContent = soloMusica ? '🎵 Música' : '🔊 Voz';
+  span.hidden = soloMusica;
+  toast(soloMusica ? 'Solo música andina' : 'Narración + música andina');
+  if (!estabaSonando) return;
+  fadeAudio(vieja, 0, 320, () => vieja.pause());
+  const nueva = pistaActual();
+  if (Number.isFinite(nueva.duration) && pos > 0 && pos < nueva.duration - 1) nueva.currentTime = pos;
+  nueva.volume = 0;
+  nueva.play().catch(() => {});
+  fadeAudio(nueva, 1, 480);
 };
 })();
 </script>

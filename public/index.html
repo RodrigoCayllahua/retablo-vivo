@@ -221,8 +221,15 @@ body.spatial-bg { min-height: 100svh; display: flex; flex-direction: column; }
   gap: 8px;
 }
 @media (max-width: 640px) {
-  .stage-tooltip { position: static; transform: none; max-width: none; margin-top: 14px; }
-  .right-stage { flex-direction: column; justify-content: flex-start; padding-bottom: 76px; }
+  .stage-top { gap: 12px; margin-bottom: 14px; }
+  .stage-brand { gap: 14px; align-items: center; }
+  .stage-specs { display: none; }
+  .item-card { min-height: 230px; padding: 14px; }
+  .item-card-img img { max-height: 140px; }
+  .right-stage { flex-direction: column; justify-content: flex-start; min-height: 310px; padding: 16px 14px 66px; }
+  .glass-sphere { width: 200px; }
+  .stage-tooltip { position: static; transform: none; max-width: none; margin-top: 10px; padding: 10px 12px; }
+  .stage-action-br { right: 12px; bottom: 12px; left: 12px; justify-content: space-between; }
 }
 
 /* Bottom Dark Dock */
@@ -377,7 +384,7 @@ body.spatial-bg { min-height: 100svh; display: flex; flex-direction: column; }
 
       <div class="right-stage">
         <div class="glass-sphere">
-          <img id="heroImg" src="/assets/retablo.png" alt="Retablo Vivo">
+          <img id="heroImg" src="/assets/ui/nac_abierto.png" alt="Retablo Vivo">
         </div>
         <div class="stage-tooltip">
           <small id="tipRol">Colección AR</small>
@@ -385,6 +392,7 @@ body.spatial-bg { min-height: 100svh; display: flex; flex-direction: column; }
           <span id="tipDesc">Escanea un QR o apunta la cámara al retablo para abrir sus puertas en 3D.</span>
         </div>
         <div class="stage-action-br">
+          <button class="btn light" id="toggleEstado" type="button">Ver cerrado</button>
           <a class="btn" href="/ar">Escanear con cámara +</a>
         </div>
       </div>
@@ -393,16 +401,16 @@ body.spatial-bg { min-height: 100svh; display: flex; flex-direction: column; }
 
   <section class="glass-dark bottom-dock">
     <div class="dock-thumb">
-      <img src="/assets/retablo_tij.png" alt="Danza de las tijeras">
+      <img src="/assets/ui/tij_abierto.png" alt="Danza de las tijeras">
     </div>
     <div class="dock-info">
       <div class="dock-title">Nueva · Colección AR 2026</div>
       <div class="dock-meta">
         <div><b>Escenas oficiales</b>Nacimiento · Tijeras</div>
-        <div><b>Modos activos</b>Cámara AR · 2D · Holograma</div>
+        <div><b>Hojas QR</b><a href="/qr.pdf" style="color:#f2b705;text-decoration:underline">Descargar QR en PDF</a></div>
       </div>
     </div>
-    <a class="circle-btn" href="/demo" title="Abrir hoja QR de demostración">↗</a>
+    <a class="circle-btn" href="/qr.pdf" title="Descargar QR en PDF">↓</a>
   </section>
 
   <section class="glass-stage custom-section oculto" id="customSec">
@@ -430,15 +438,22 @@ const [escenas, custom] = await Promise.all([
   api('/experiencias').catch(() => [])
 ]);
 
-let sel = 0;
+let sel = 0, abierto = true;
+function actualizarHero() {
+  const e = escenas[sel];
+  if (!e) return;
+  const pref = e.id === 'tij' ? 'tij' : 'nac';
+  heroImg.src = `/assets/ui/${pref}_${abierto ? 'abierto' : 'cerrado'}.png`;
+  toggleEstado.textContent = abierto ? 'Ver cerrado' : 'Ver abierto';
+}
 function pintarEscena(idx) {
   sel = idx;
   const e = escenas[idx];
   numEsc.textContent = String(idx + 1).padStart(2, '0');
   cardCat.textContent = idx === 0 ? 'Escena 01 · Navidad Andina' : 'Escena 02 · Patrimonio UNESCO';
   cardTit.textContent = e.nombre;
-  cardImg.src = e.figuras[0];
-  heroImg.src = e.id === 'tij' ? '/assets/retablo_tij.png' : '/assets/retablo.png';
+  cardImg.src = `/assets/ui/${e.id === 'tij' ? 'tij' : 'nac'}_cerrado.png`;
+  actualizarHero();
   tipNom.textContent = e.nombre;
   tipDesc.textContent = e.descripcion;
   btn2D.href = `/escena?id=${e.id}`;
@@ -446,6 +461,7 @@ function pintarEscena(idx) {
   linkHolo.href = `/holograma?id=${e.id}`;
   document.querySelectorAll('.item-tab').forEach((b, i) => b.classList.toggle('on', i === idx));
 }
+toggleEstado.onclick = () => { abierto = !abierto; actualizarHero(); };
 
 sceneTabs.innerHTML = escenas.map((e, i) =>
   `<button type="button" class="item-tab ${i === 0 ? 'on' : ''}" data-i="${i}">${e.id === 'nac' ? 'Nacimiento' : 'Tijeras'}</button>`

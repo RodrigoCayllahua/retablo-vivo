@@ -7,7 +7,7 @@ services:
     region: oregon
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api/salud
+    healthCheckPath: /ping
     envVars:
       - key: NODE_VERSION
         value: "22"

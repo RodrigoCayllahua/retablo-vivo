@@ -40,28 +40,74 @@ body.spatial-bg { min-height: 100svh; }
     <b class="O" style="font-size:20px">20 tarjetas QR listas para imprimir</b>
     <div style="font-size:13px;color:var(--ink-soft);margin-top:3px">Imprime en cartulina A4 y recorta. Cada tarjeta abre <code id="base" class="mono"></code></div>
   </div>
-  <div style="display:flex;gap:10px">
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
     <a class="btn ghost" href="/admin">← Volver al panel</a>
+    <button class="btn" id="btnPdf" type="button">Descargar PDF</button>
     <button class="btn red" type="button" onclick="print()">Imprimir A4</button>
   </div>
 </div>
 <div class="hoja" id="hoja"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/vendor/jspdf.umd.min.js"></script>
 <script type="module">
-import { api, esAdmin } from '/js/comun.js';
+import { api, esAdmin, toast } from '/js/comun.js';
 (async () => {
 if (!esAdmin()) { location.replace('/admin'); return; }
 base.textContent = location.origin + '/r/…';
 const solo = new URLSearchParams(location.search).get('c');
 const ejs = (await api('/ejemplares')).filter((e) => !solo || e.codigo === solo);
 const marca = { nac: '/assets/marcadores/nac_cerrado.jpg', tij: '/assets/marcadores/tij_cerrado.jpg' };
+const tarjetasData = [];
 for (const e of ejs) {
   const t = document.createElement('div'); t.className = 't';
   t.innerHTML = `<div class="izq"><img src="${marca[e.escena_id]}" alt="Marcador AR"></div><div class="der"><h3>Retablo <span>Vivo</span></h3><div class="esc">${e.escena}</div>
     <div class="q"><div class="qr"></div><div><div class="cod">${e.codigo}</div><div class="n">Ejemplar ${String(e.numero).padStart(2, '0')}/10</div><small>QR personal: no lo compartas.</small></div></div></div>`;
   hoja.appendChild(t);
-  new QRCode(t.querySelector('.qr'), { text: `${location.origin}/r/${e.clave}`, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
+  const qrEl = t.querySelector('.qr');
+  new QRCode(qrEl, { text: `${location.origin}/r/${e.clave}`, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
+  tarjetasData.push({ e, qrEl, marcaSrc: marca[e.escena_id] });
 }
+
+btnPdf.onclick = async () => {
+  const jsPDFCtor = window.jspdf?.jsPDF;
+  if (!jsPDFCtor) return toast('Librería PDF no cargada');
+  btnPdf.disabled = true; btnPdf.textContent = 'Generando PDF…';
+  try {
+    const toDataUrl = (url) => new Promise((res) => {
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); res(c.toDataURL('image/jpeg', 0.9)); };
+      im.src = url;
+    });
+    const imgs = { nac: await toDataUrl(marca.nac), tij: await toDataUrl(marca.tij) };
+    const doc = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    tarjetasData.forEach((item, idx) => {
+      if (idx > 0 && idx % 8 === 0) doc.addPage();
+      const slot = idx % 8;
+      const col = slot % 2, row = Math.floor(slot / 2);
+      const x = 10 + col * 96, y = 12 + row * 66;
+      doc.setDrawColor(180); doc.setFillColor(255, 255, 255);
+      doc.rect(x, y, 92, 60, 'FD');
+      doc.setFillColor(200, 35, 30); doc.rect(x, y, 92, 2.5, 'F');
+      doc.addImage(imgs[item.e.escena_id], 'JPEG', x + 3, y + 6, 42, 50);
+      const cv = item.qrEl.querySelector('canvas');
+      const im = item.qrEl.querySelector('img');
+      const qrSrc = cv ? cv.toDataURL('image/png') : im?.src;
+      doc.setTextColor(20); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+      doc.text('RETABLO VIVO', x + 68, y + 10, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+      doc.text(item.e.escena, x + 68, y + 15, { align: 'center' });
+      if (qrSrc) doc.addImage(qrSrc, 'PNG', x + 54, y + 18, 28, 28);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+      doc.text(item.e.codigo, x + 68, y + 51, { align: 'center' });
+      doc.setFontSize(7.5); doc.setTextColor(13, 138, 100);
+      doc.text(`Ejemplar ${String(item.e.numero).padStart(2, '0')}/10`, x + 68, y + 56, { align: 'center' });
+    });
+    doc.save('Tarjetas_QR_Retablo_Vivo.pdf');
+    toast('PDF descargado');
+  } finally {
+    btnPdf.disabled = false; btnPdf.textContent = 'Descargar PDF';
+  }
+};
 })();
 </script>
 </body></html>

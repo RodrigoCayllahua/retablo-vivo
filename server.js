@@ -2,7 +2,10 @@
 // Ejecutar:  npm install  →  npm start  →  http://localhost:3000
 import express from 'express';
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
 import path from 'node:path';
+import QRCode from 'qrcode';
+import { jsPDF } from 'jspdf';
 import { db, motor, iniciarDB, codigoEjemplar, nuevaClave, ahoraLima, hashPassword, verifyPassword } from './src/db.js';
 import { ESCENAS, escenaPorId } from './src/escenas.js';
 import { guiaActiva, preguntarGuia, Anthropic } from './src/guia.js';
@@ -52,7 +55,10 @@ const SELECT_EJ = `SELECT e.codigo, e.numero, e.estado, s.id AS escena_id, s.nom
 const ejemplarPublico = (codigo) => db.get(SELECT_EJ + ' WHERE e.codigo = ?', [codigo]);
 const ejemplarPorClave = (clave) => db.get(SELECT_EJ + ' WHERE e.clave = ?', [clave]);
 const MAX_CELULARES = Number(process.env.MAX_CELULARES || 3); // celulares que pueden usar un mismo QR
-const conEscena = (f) => ({ ...f, figuras: escenaPorId(f.id)?.figuras || [], targets: escenaPorId(f.id)?.targets || [f.target_index], vistas: escenaPorId(f.id)?.vistas || {} });
+const conEscena = (f) => {
+  const esc = escenaPorId(f.id);
+  return { ...f, audioMusica: esc?.audioMusica || null, figuras: esc?.figuras || [], targets: esc?.targets || [f.target_index], vistas: esc?.vistas || {} };
+};
 const esAdmin = (req) => verificar((req.headers.authorization || '').replace(/^Bearer /, ''))?.rol === 'admin';
 // Envuelve rutas async para que los errores lleguen al manejador de errores
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -400,6 +406,135 @@ api.use((req, res) => fail(res, 404, 'Ruta de la API no encontrada'));
 app.use('/api', api);
 
 // ---------- Frontend (PWA) ----------
+// PDF descargable con todos los QR oficiales y experiencias AR personalizadas
+async function imgBase64(relPath) {
+  const buf = await fs.readFile(path.resolve(relPath));
+  return 'data:image/jpeg;base64,' + buf.toString('base64');
+}
+
+app.get('/qr.pdf', h(async (req, res) => {
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const origin = `${proto}://${req.get('host')}`;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const header = (subtitulo) => {
+    doc.setFillColor(24, 22, 21);
+    doc.rect(0, 0, 210, 22, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('RETABLO VIVO · CÓDIGOS QR PARA ESCANEAR', 14, 12);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(220, 216, 210);
+    doc.text(subtitulo, 14, 18);
+  };
+
+  header('Escanea el QR con la cámara (/ar) y luego apunta a la imagen cerrada o abierta.');
+
+  const oficiales = [
+    {
+      titulo: 'Nacimiento ayacuchano',
+      sub: 'Escena oficial · Demo AR',
+      url: `${origin}/r/demo-nac`,
+      cerrado: await imgBase64('public/assets/marcadores/nac_cerrado.jpg'),
+      abierto: await imgBase64('public/assets/marcadores/nac_abierto.jpg'),
+    },
+    {
+      titulo: 'Danza de las tijeras',
+      sub: 'Escena oficial · Demo AR',
+      url: `${origin}/r/demo-tij`,
+      cerrado: await imgBase64('public/assets/marcadores/tij_cerrado.jpg'),
+      abierto: await imgBase64('public/assets/marcadores/tij_abierto.jpg'),
+    },
+  ];
+
+  let y = 28;
+  for (const item of oficiales) {
+    doc.setDrawColor(210, 205, 198);
+    doc.setFillColor(250, 248, 245);
+    doc.roundedRect(12, y, 186, 124, 4, 4, 'FD');
+
+    doc.setTextColor(20, 20, 20);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15);
+    doc.text(item.titulo, 18, y + 10);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(100, 96, 90);
+    doc.text(item.sub, 18, y + 15.5);
+
+    const qrData = await QRCode.toDataURL(item.url, { width: 420, margin: 1 });
+    doc.addImage(qrData, 'PNG', 18, y + 21, 56, 56);
+    doc.setFontSize(8);
+    doc.setTextColor(80, 80, 80);
+    doc.text(item.url, 18, y + 83, { maxWidth: 64 });
+
+    doc.addImage(item.cerrado, 'JPEG', 84, y + 21, 44, 57);
+    doc.text('Cerrado', 106, y + 83, { align: 'center' });
+
+    doc.addImage(item.abierto, 'JPEG', 134, y + 21, 58, 41);
+    doc.text('Abierto', 163, y + 67, { align: 'center' });
+
+    doc.setFontSize(9);
+    doc.setTextColor(50, 50, 50);
+    doc.text('1. Abre /ar en celular o laptop  ·  2. Escanea el QR  ·  3. Apunta al retablo cerrado o abierto.', 18, y + 114);
+    y += 132;
+  }
+
+  const customs = await db.all('SELECT clave, titulo, descripcion, imagen_data, estilo FROM experiencias ORDER BY id DESC');
+  if (customs.length) {
+    let idx = 0;
+    for (const c of customs) {
+      if (idx % 2 === 0) {
+        doc.addPage();
+        header('Experiencias AR personalizadas creadas en el Estudio Administrador');
+        y = 28;
+      }
+      const url = `${origin}/r/${c.clave}`;
+      doc.setDrawColor(210, 205, 198);
+      doc.setFillColor(250, 248, 245);
+      doc.roundedRect(12, y, 186, 124, 4, 4, 'FD');
+
+      doc.setTextColor(20, 20, 20);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(15);
+      doc.text(String(c.titulo || 'Experiencia AR').slice(0, 60), 18, y + 10);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(100, 96, 90);
+      doc.text(`Estilo 3D: ${c.estilo || 'retablo'}`, 18, y + 15.5);
+
+      const qrData = await QRCode.toDataURL(url, { width: 420, margin: 1 });
+      doc.addImage(qrData, 'PNG', 18, y + 21, 56, 56);
+      doc.setFontSize(8);
+      doc.text(url, 18, y + 83, { maxWidth: 64 });
+
+      if (c.imagen_data && c.imagen_data.startsWith('data:image/')) {
+        const fmt = c.imagen_data.includes('image/png') ? 'PNG' : 'JPEG';
+        doc.addImage(c.imagen_data, fmt, 92, y + 21, 90, 68);
+      }
+      doc.setFontSize(9);
+      doc.setTextColor(50, 50, 50);
+      doc.text(String(c.descripcion || 'Escanea el QR y apunta a la imagen objetivo para activar el 3D.').slice(0, 180), 18, y + 104, { maxWidth: 174 });
+
+      y += 132;
+      idx++;
+    }
+  }
+
+  const pdfBytes = Buffer.from(doc.output('arraybuffer'));
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `${req.query.ver ? 'inline' : 'attachment'}; filename="QR_Retablo_Vivo.pdf"`);
+  res.send(pdfBytes);
+}));
+
+// Despertador rápido (sin tocar DB si no hace falta) para Render / UptimeRobot
+app.get('/ping', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, awake: true, ts: Date.now() });
+});
+
 // QR único de cada tarjeta o experiencia AR: /r/<clave>
 app.get('/r/:clave', (req, res) => {
   const c = req.params.clave;
@@ -418,4 +553,12 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`Retablo Vivo listo en http://0.0.0.0:${PORT}  ·  base de datos: ${motor === 'postgres' ? 'PostgreSQL (Supabase)' : 'SQLite local'}`);
   console.log(`Escenas: ${ESCENAS.map((e) => e.nombre).join(', ')} · ejemplares: ${ESCENAS.map((e) => codigoEjemplar(e.prefijo, 1) + '…').join(' ')}`);
   console.log(`Guía con IA: ${guiaActiva ? 'activada' : 'desactivada (falta ANTHROPIC_API_KEY)'}`);
+
+  // Auto-despertador para Render Free Tier (hace ping a la URL externa cada 9 minutos)
+  const keepAliveUrl = (process.env.RENDER_EXTERNAL_URL || process.env.KEEP_ALIVE_URL || '').replace(/\/+$/, '');
+  if (keepAliveUrl) {
+    const pingExterno = () => fetch(`${keepAliveUrl}/ping`, { headers: { 'user-agent': 'RetabloVivo-KeepAlive/1.0' } }).catch(() => {});
+    setInterval(pingExterno, 9 * 60 * 1000).unref();
+    console.log(`Auto-despertador Render activo cada 9 min → ${keepAliveUrl}/ping`);
+  }
 });

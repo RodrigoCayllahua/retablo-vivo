@@ -1,15 +1,82 @@
 // Utilidades compartidas del frontend
+let wakeTimer = null;
+export function iniciarDespertador() {
+  if (wakeTimer) return;
+  const ping = () => {
+    if (document.visibilityState === 'hidden') return;
+    fetch('/ping', { cache: 'no-store' }).catch(() => {});
+  };
+  ping();
+  wakeTimer = setInterval(ping, 8 * 60 * 1000);
+}
+
 export const api = async (ruta, opciones = {}) => {
   const token = tokenAdmin();
-  const r = await fetch('/api' + ruta, {
-    ...opciones,
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(opciones.headers || {}) },
-    body: opciones.body ? JSON.stringify(opciones.body) : undefined,
-  });
-  const j = await r.json().catch(() => ({ ok: false, error: 'Respuesta no válida del servidor' }));
-  if (!j.ok) throw Object.assign(new Error(j.error), { status: r.status });
-  return j.data;
+  const reintentos = opciones.reintentos ?? 2;
+  let avisoMostrado = false;
+  for (let intento = 0; intento <= reintentos; intento++) {
+    let lento = null;
+    if (intento === 0) {
+      lento = setTimeout(() => {
+        avisoMostrado = true;
+        toast('Despertando el servidor… espera un momento');
+      }, 2800);
+    }
+    try {
+      const r = await fetch('/api' + ruta, {
+        ...opciones,
+        headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(opciones.headers || {}) },
+        body: opciones.body ? JSON.stringify(opciones.body) : undefined,
+      });
+      clearTimeout(lento);
+      if ((r.status === 502 || r.status === 503 || r.status === 504) && intento < reintentos) {
+        if (!avisoMostrado) { avisoMostrado = true; toast('Despertando el servidor… reintentando'); }
+        await new Promise((ok) => setTimeout(ok, 2200 + intento * 1200));
+        continue;
+      }
+      const j = await r.json().catch(() => ({ ok: false, error: 'Respuesta no válida del servidor' }));
+      if (!j.ok) throw Object.assign(new Error(j.error), { status: r.status });
+      return j.data;
+    } catch (err) {
+      clearTimeout(lento);
+      if (err && typeof err.status === 'number') throw err;
+      if (intento < reintentos) {
+        if (!avisoMostrado) { avisoMostrado = true; toast('Conectando con el servidor…'); }
+        await new Promise((ok) => setTimeout(ok, 2000 + intento * 1200));
+        continue;
+      }
+      throw err;
+    }
+  }
 };
+
+// Transición suave de volumen para evitar cortes bruscos en celulares
+const fades = new WeakMap();
+export function fadeAudio(audio, objetivo, ms = 480, alTerminar = null) {
+  if (!audio) return;
+  const prev = fades.get(audio);
+  if (prev) cancelAnimationFrame(prev);
+  const inicioVol = Number.isFinite(audio.volume) ? audio.volume : 1;
+  const metaVol = Math.max(0, Math.min(1, objetivo));
+  if (ms <= 0 || Math.abs(metaVol - inicioVol) < 0.01) {
+    audio.volume = metaVol;
+    if (typeof alTerminar === 'function') alTerminar();
+    return;
+  }
+  const t0 = performance.now();
+  const paso = (ahora) => {
+    const p = Math.min(1, (ahora - t0) / ms);
+    const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    audio.volume = Math.max(0, Math.min(1, inicioVol + (metaVol - inicioVol) * ease));
+    if (p < 1) {
+      fades.set(audio, requestAnimationFrame(paso));
+    } else {
+      fades.delete(audio);
+      if (typeof alTerminar === 'function') alTerminar();
+    }
+  };
+  fades.set(audio, requestAnimationFrame(paso));
+}
 
 export function toast(msg) {
   let t = document.querySelector('.toast');
@@ -54,6 +121,7 @@ export function particulas(canvas, colores = ['#F2B705', '#E10A0A', '#00976E']) 
 }
 
 export function registrarSW() {
+  iniciarDespertador();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 

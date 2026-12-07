@@ -1,11 +1,12 @@
 // Service worker: guarda la app y los recursos para abrir rápido (la API siempre va a la red).
-const CACHE = 'retablo-vivo-v6';
+const CACHE = 'retablo-vivo-v8';
 const BASE = [
   '/', '/entrar', '/ar', '/escena', '/holograma', '/mapa', '/demo',
   '/css/app.css', '/js/comun.js', '/js/escena2d.js',
-  '/vendor/mindar-image-aframe.prod.js', '/vendor/jsQR.js',
-  '/assets/targets.mind', '/assets/retablo.png', '/assets/retablo_tij.png',
-  '/assets/backdrop.jpg', '/manifest.webmanifest'
+  '/vendor/mindar-image-aframe.prod.js', '/vendor/jsQR.js', '/vendor/jspdf.umd.min.js',
+  '/assets/targets.mind', '/assets/backdrop.jpg', '/manifest.webmanifest',
+  '/assets/ui/nac_cerrado.png', '/assets/ui/nac_abierto.png',
+  '/assets/ui/tij_cerrado.png', '/assets/ui/tij_abierto.png'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).catch(() => {}));
