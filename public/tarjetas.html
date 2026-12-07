@@ -25,7 +25,7 @@ if (!esAdmin()) { location.replace('/admin'); throw 0; }
 base.textContent = location.origin + '/r/… (clave secreta de cada ejemplar)';
 const solo = new URLSearchParams(location.search).get('c');
 const ejs = (await api('/ejemplares')).filter((e) => !solo || e.codigo === solo);
-const marca = { nac: '/assets/marcadores/nac.png', tij: '/assets/marcadores/tij.png' };
+const marca = { nac: '/assets/marcadores/nac_cerrado.jpg', tij: '/assets/marcadores/tij_cerrado.jpg' };
 for (const e of ejs) {
   const t = document.createElement('div'); t.className = 't';
   t.innerHTML = `<div class="izq"><img src="${marca[e.escena_id]}" alt="Marcador AR"></div><div class="der"><h3>Retablo <span>Vivo</span></h3><div class="esc">${e.escena}</div>

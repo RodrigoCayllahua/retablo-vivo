@@ -20,8 +20,9 @@ export const ESCENAS = [
       'Y hoy, gracias a tu celular, vuelve a cobrar vida.',
     audio: '/assets/audio/nac.mp3',
     targetIndex: 0,
-    // Marcadores que activan esta escena: 0 = tarjeta, 2 = retablo real cerrado, 3 = retablo real abierto
-    targets: [0, 2, 3],
+    // Marcadores (public/assets/targets.mind): 0 = retablo cerrado, 2 = retablo abierto
+    targets: [0, 2],
+    vistas: { 0: 'cerrado', 2: 'abierto' },
     figuras: ['/assets/fig/nac_0.png', '/assets/fig/nac_1.png', '/assets/fig/nac_2.png'],
   },
   {
@@ -40,7 +41,9 @@ export const ESCENAS = [
       'Los retablistas de Huamanga la guardan en madera y color, y hoy, en tu celular, vuelve a bailar.',
     audio: '/assets/audio/tij.mp3',
     targetIndex: 1,
-    targets: [1],
+    // 1 = retablo cerrado, 3 = retablo abierto
+    targets: [1, 3],
+    vistas: { 1: 'cerrado', 3: 'abierto' },
     figuras: ['/assets/fig/tij_0.png', '/assets/fig/tij_1.png', '/assets/fig/tij_2.png'],
   },
 ];

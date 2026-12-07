@@ -41,11 +41,18 @@ a-scene{position:fixed;inset:0}
 .m{padding:9px 12px;max-width:85%;font-size:15px;line-height:1.45}.m.yo{align-self:flex-end;background:var(--ink);color:#fff}.m.guia{align-self:flex-start;background:#fff;border:2px solid var(--ink)}
 #guia form{display:flex;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px)}
 #guia form .btn{padding:10px 14px}
+#flot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:12;width:min(92vw,380px);display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.95);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--gold);padding:10px 12px}
+#flot .fl-ret{position:relative;width:96px;flex:none}#flot .fl-ret img{width:100%;display:block}
+#flot #flotImg{position:absolute;left:0;bottom:0;animation:baile 1.6s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes baile{from{transform:translateY(0) rotate(-2.5deg) scale(1.02)}to{transform:translateY(-6px) rotate(2.5deg) scale(1.08)}}
+#flot .fl-txt{font:500 13px/1.35 Inter;color:var(--muted)}#flot .fl-txt b{display:block;font:700 17px Oswald;text-transform:uppercase;color:var(--red)}
+#flotCerrar{position:absolute;top:-12px;right:-12px;width:30px;height:30px;border:2px solid var(--ink);background:#fff;font-weight:700;cursor:pointer}
+#repetir.pulso{animation:pulso 1s ease-in-out infinite}@keyframes pulso{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(225,10,10,.25)}}
 .oculto{display:none!important}
 </style></head>
 <body>
 <div id="inicio">
-  <img src="/assets/retablo.png" alt="">
+  <img src="/assets/marcadores/nac_cerrado.jpg" alt="" style="mix-blend-mode:multiply">
   <h1>Retablo <span style="color:var(--red)">Vivo</span></h1>
   <p id="inicioTxt">Sube el volumen 🔊 y prepárate para apuntar la cámara a la tarjeta de tu retablo.</p>
   <button class="btn red" id="empezar" style="font-size:18px;padding:16px 26px">✦ Comenzar</button>
@@ -56,10 +63,14 @@ a-scene{position:fixed;inset:0}
   <span class="chip oculto" id="badge"></span>
   <button class="chip" id="mute" aria-label="Silenciar">🔊</button>
 </div></div>
-<div id="escaneo"><div class="marco"><i></i><i></i><i></i><i></i><div class="linea"></div><p><span>Apunta a tu retablo o a su tarjeta</span></p></div></div>
+<div id="escaneo"><div class="marco"><i></i><i></i><i></i><i></i><div class="linea"></div><p><span>Apunta a tu retablo (cerrado o abierto)</span></p></div></div>
 <div id="titulo"><small id="tSub">Retablo ayacuchano</small><h2 id="tNom"></h2></div>
 <div id="subt"><span></span></div>
+<div id="flot" class="oculto"><button id="flotCerrar" aria-label="Cerrar">✕</button>
+  <div class="fl-ret"><img id="flotFondo" alt=""><img id="flotImg" alt=""></div>
+  <div class="fl-txt"><b id="flotNom"></b><span>La historia sigue… vuelve a apuntar al retablo</span></div></div>
 <div class="acciones oculto" id="acciones">
+  <button class="btn red" id="repetir">↻ Repetir</button>
   <a class="btn ghost" id="verSin">▶ Sin AR</a>
   <a class="btn green" id="holo">✦ Holograma</a>
   <button class="btn red oculto" id="preg">💬 Pregúntale</button>
@@ -70,7 +81,7 @@ a-scene{position:fixed;inset:0}
   <form id="fg"><input id="q" placeholder="Escribe tu pregunta…" maxlength="300" autocomplete="off"><button class="btn red">Enviar</button></form>
 </section>
 
-<a-scene id="escena" mindar-image="imageTargetSrc: /assets/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: yes; filterMinCF: 0.0001; filterBeta: 0.001"
+<a-scene id="escena" mindar-image="imageTargetSrc: /assets/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: yes; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 3; maxTrack: 1"
   color-space="sRGB" renderer="colorManagement: true; antialias: true; alpha: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
   <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 </a-scene>
@@ -112,83 +123,129 @@ const RAYOS = textura((g, s) => { g.translate(s / 2, s / 2); for (let i = 0; i <
 
 // ---------- construir cada escena sobre su marcador ----------
 const escenaEl = $('escena');
-const DISPOSICION = { // x, y, z (profundidad), alto, giro Y — la del centro sale más
-  nac: [{ x: 0, y: -.02, z: .3, h: .62 }, { x: -.56, y: 0, z: .14, h: .55, ry: 28 }, { x: .56, y: 0, z: .14, h: .55, ry: -28 }],
-  def: [{ x: 0, y: .02, z: .32, h: .66 }, { x: -.33, y: -.06, z: .18, h: .52 }, { x: .33, y: -.06, z: .22, h: .52 }] };
+const GEO = await fetch('/assets/rv/geo.json').then((r) => r.json());
+const RV = (id, p) => `/assets/rv/${id}_${p}.webp`;
+// precarga de texturas para que aparezcan al instante
+for (const e of escenas) for (const p of ['centro', 'figuras', 'tapa_izq', 'tapa_der', 'puerta_izq', 'puerta_der']) { const i = new Image(); i.src = RV(e.id, p); }
 const estado = {};
-const aspectos = {};
-const cargarAspecto = (src) => aspectos[src] ??= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth / i.naturalHeight); i.onerror = () => ok(.6); i.src = src; });
 
-// Cada escena puede tener varios marcadores (tarjeta impresa, retablo real cerrado o abierto)
-async function construirVista(e, targetIndex) {
+// Cada marcador (retablo cerrado o abierto) lleva el mismo "retablo 3D" medido en anchos de cuerpo
+function construirVista(e, targetIndex, tipo) {
+  const g = GEO[e.id], T = GEO.marcadores[`${e.id}_${tipo}`] || { s: .6, x: 0, y: 0 };
   const t = document.createElement('a-entity');
   t.setAttribute('mindar-image-target', `targetIndex: ${targetIndex}`);
-  const raiz = document.createElement('a-entity'); raiz.setAttribute('scale', '0.001 0.001 0.001'); t.appendChild(raiz);
-  const add = (tag, attrs, padre = raiz) => { const el = document.createElement(tag); for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val); padre.appendChild(el); return el; };
-  add('a-image', { src: RAYOS, width: 1.7, height: 1.7, position: '0 0.05 0.02', material: 'transparent: true; depthWrite: false; blending: additive', animation: 'property: rotation; to: 0 0 360; loop: true; dur: 24000; easing: linear' });
-  add('a-image', { src: BRILLO, width: 1.3, height: 1.3, position: '0 0 0.04', material: 'transparent: true; depthWrite: false; blending: additive', animation: 'property: scale; from: 0.9 0.9 1; to: 1.08 1.08 1; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine' });
-  add('a-ring', { 'radius-inner': .56, 'radius-outer': .575, position: '0 0 0.06', material: 'color: #F2B705; shader: flat; transparent: true; opacity: .9', animation: 'property: scale; from: .96 .96 1; to: 1.04 1.04 1; dir: alternate; loop: true; dur: 1400; easing: easeInOutSine' });
-  const disp = DISPOSICION[e.id] || DISPOSICION.def;
-  const figs = [];
-  for (let i = 0; i < e.figuras.length; i++) {
-    const d = disp[i] || disp[0]; const asp = await cargarAspecto(e.figuras[i]);
-    const f = add('a-image', { src: e.figuras[i], height: d.h, width: d.h * asp, position: `${d.x} ${d.y} ${d.z}`, rotation: `0 ${d.ry || 0} 0`, scale: '0.001 0.001 0.001', material: 'transparent: true; alphaTest: 0.05; side: double' });
-    f.dataset.x = d.x; f.dataset.y = d.y; f.dataset.z = d.z; f.dataset.ry = d.ry || 0; figs.push(f);
-  }
-  for (let i = 0; i < 26; i++) { // chispas que suben
-    const x = (Math.random() - .5) * 1.1, y = -.5 + Math.random() * .3, s = .025 + Math.random() * .05, dur = 2600 + Math.random() * 3200;
-    add('a-image', { src: ESTRELLA, width: s, height: s, position: `${x} ${y} 0.1`, material: 'transparent: true; depthWrite: false; blending: additive',
-      animation: `property: position; to: ${x + (Math.random() - .5) * .2} ${y + .9 + Math.random() * .4} ${0.1 + Math.random() * .4}; loop: true; dur: ${dur}; delay: ${Math.random() * 3000}; easing: linear`,
-      animation__o: `property: material.opacity; from: 1; to: 0; loop: true; dur: ${dur}; delay: ${Math.random() * 3000}; easing: easeInQuad` });
+  const base = document.createElement('a-entity'); base.setAttribute('position', `${T.x} ${T.y} 0`); base.setAttribute('scale', `${T.s} ${T.s} ${T.s}`); t.appendChild(base);
+  const rig = document.createElement('a-entity'); rig.setAttribute('scale', '0.001 0.001 0.001'); base.appendChild(rig);
+  const add = (tag, attrs, padre = rig) => { const el = document.createElement(tag); for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val); padre.appendChild(el); return el; };
+  const B = g.body, R = g.roof, img = 'transparent: true; alphaTest: 0.04; shader: flat';
+  // aura dorada detrás
+  add('a-image', { src: RAYOS, width: 2.6, height: 2.6, position: `0 ${R / 3} -0.01`, material: 'transparent: true; depthWrite: false; blending: additive; opacity: 0', animation: 'property: rotation; to: 0 0 360; loop: true; dur: 30000; easing: linear', class: 'aura' });
+  add('a-image', { src: BRILLO, width: 2.1, height: 2.1, position: `0 ${R / 3} -0.005`, material: 'transparent: true; depthWrite: false; blending: additive; opacity: 0', animation: 'property: scale; from: .92 .92 1; to: 1.06 1.06 1; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine', class: 'aura' });
+  // caja del retablo (techo + nicho)
+  add('a-image', { src: RV(e.id, 'centro'), width: 1, height: R + B, position: `0 ${R / 2} 0`, material: img });
+  // figuras: salen del nicho hacia adelante
+  const figs = add('a-image', { src: RV(e.id, 'figuras'), width: 1, height: B, position: '0 0 0.004', material: img + '; side: double' });
+  // puertas con bisagra: frente = puerta cerrada, dorso = pintura interior
+  const puerta = (lado) => {
+    const sx = lado === 'izq' ? -1 : 1;
+    const piv = add('a-entity', { position: `${sx * 0.5} 0 0.012` });
+    add('a-image', { src: RV(e.id, 'tapa_' + lado), width: .5, height: B, position: `${-sx * .25} 0 0.001`, material: img }, piv);
+    add('a-image', { src: RV(e.id, 'puerta_' + lado), width: .5, height: B, position: `${-sx * .25} 0 -0.001`, rotation: '0 180 0', material: img }, piv);
+    piv.dataset.sx = sx; return piv;
+  };
+  const puertas = [puerta('izq'), puerta('der')];
+  // chispas que suben
+  for (let i = 0; i < 22; i++) {
+    const x = (Math.random() - .5) * 1.6, y = -B / 2 + Math.random() * .2, s = .03 + Math.random() * .06, dur = 2600 + Math.random() * 3000, dl = Math.random() * 3000;
+    add('a-image', { src: ESTRELLA, width: s, height: s, position: `${x} ${y} 0.15`, material: 'transparent: true; depthWrite: false; blending: additive',
+      animation: `property: position; to: ${x + (Math.random() - .5) * .3} ${y + 1.3 + Math.random() * .5} ${0.2 + Math.random() * .5}; loop: true; dur: ${dur}; delay: ${dl}; easing: linear`,
+      animation__o: `property: material.opacity; from: 1; to: 0; loop: true; dur: ${dur}; delay: ${dl}; easing: easeInQuad` });
   }
   escenaEl.appendChild(t);
-  const vista = { raiz, figs, timer: null };
+  const vista = { rig, figs, puertas, auras: [...rig.querySelectorAll('.aura')], abierta: false, timer: null };
   t.addEventListener('targetFound', () => encontrado(e.id, vista));
   t.addEventListener('targetLost', () => perdido(e.id, vista));
+  estado[e.id].vistas.push(vista);
+}
+
+// Secuencia: aparece cerrado → se abren las puertas → salen las figuras y "bailan"
+function animarApertura(vista, desdeCero = true) {
+  const { rig, figs, puertas, auras } = vista;
+  ['animation__in', 'animation__z', 'animation__s', 'animation__bob', 'animation__sway'].forEach((a) => figs.removeAttribute(a));
+  const abrir = (dl) => {
+    puertas.forEach((p) => p.setAttribute('animation__open', `property: rotation; from: 0 0 0; to: 0 ${p.dataset.sx * 150} 0; dur: 1600; delay: ${dl}; easing: easeInOutCubic`));
+    figs.setAttribute('animation__z', `property: position; from: 0 0 0.004; to: 0 0.02 0.2; dur: 1100; delay: ${dl + 900}; easing: easeOutBack`);
+    figs.setAttribute('animation__s', `property: scale; from: 1 1 1; to: 1.1 1.1 1; dur: 1100; delay: ${dl + 900}; easing: easeOutBack`);
+    setTimeout(() => {
+      figs.setAttribute('animation__bob', 'property: position; from: 0 0.02 0.2; to: 0 0.06 0.24; dir: alternate; loop: true; dur: 1500; easing: easeInOutSine');
+      figs.setAttribute('animation__sway', 'property: rotation; from: 0 -6 -1.2; to: 0 6 1.2; dir: alternate; loop: true; dur: 2300; easing: easeInOutSine');
+    }, dl + 2050);
+    auras.forEach((a) => a.setAttribute('animation__f', `property: material.opacity; from: 0; to: 1; dur: 1200; delay: ${dl + 600}`));
+  };
+  if (desdeCero) {
+    puertas.forEach((p) => { p.removeAttribute('animation__open'); p.setAttribute('rotation', '0 0 0'); });
+    figs.setAttribute('position', '0 0 0.004'); figs.setAttribute('scale', '1 1 1'); figs.setAttribute('rotation', '0 0 0');
+    auras.forEach((a) => { a.removeAttribute('animation__f'); a.setAttribute('material', 'opacity', 0); });
+    rig.setAttribute('animation__in', 'property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 650; easing: easeOutBack');
+    abrir(900);
+  } else rig.setAttribute('scale', '1 1 1');
+  vista.abierta = true;
 }
 
 for (const e of escenas) {
   const audio = new Audio(e.audio); audio.preload = 'auto';
-  estado[e.id] = { e, audio, subs: [], visto: false, visibles: 0 };
+  estado[e.id] = { e, audio, subs: [], visto: false, visibles: 0, vistas: [] };
   audio.addEventListener('loadedmetadata', () => { estado[e.id].subs = subtitulos(e.narracion, audio.duration); });
-  for (const ti of (e.targets || [e.target_index])) await construirVista(e, ti);
+  audio.addEventListener('ended', () => { if (actual === e.id) { mostrarSub(''); $('repetir').classList.add('pulso'); } });
+  for (const ti of (e.targets || [e.target_index])) construirVista(e, ti, (e.vistas || {})[ti] || 'cerrado');
 }
 
 // ---------- comportamiento ----------
 let actual = null, silencio = false;
 function encontrado(id, vista) {
-  if (!puedeVer(id)) { mostrarAviso(`Esta escena (${estado[id].e.nombre}) es de otro ejemplar. ¡Consíguela en un punto de venta!`); return; }
-  const s = estado[id]; clearTimeout(vista.timer); clearTimeout(s.timer); s.visibles++;
+  if (!puedeVer(id)) { toast(`Esta escena (${estado[id].e.nombre}) es de otro ejemplar. ¡Consíguela en un punto de venta!`); return; }
+  const s = estado[id]; clearTimeout(vista.timer); s.visibles++;
   const nuevo = actual !== id; actual = id;
   if (navigator.vibrate) navigator.vibrate(30);
-  gsap.to('#escaneo', { opacity: 0, duration: .3 });
+  gsap.to('#escaneo', { opacity: 0, duration: .3 }); ocultarFlot();
   if (nuevo) { $('tNom').textContent = s.e.nombre; gsap.fromTo('#titulo', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: .6 }); gsap.to('#titulo', { opacity: 0, delay: 4, duration: .8 }); }
-  vista.raiz.setAttribute('animation__in', 'property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 700; easing: easeOutBack');
-  vista.figs.forEach((f, i) => {
-    const { x, y, z } = f.dataset; const ry = +f.dataset.ry;
-    f.setAttribute('animation__in', `property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 1100; delay: ${250 + i * 220}; easing: easeOutElastic`);
-    f.setAttribute('animation__bob', `property: position; from: ${x} ${y} ${z}; to: ${x} ${+y + .035} ${+z + .03}; dir: alternate; loop: true; dur: ${1300 + i * 260}; easing: easeInOutSine`);
-    f.setAttribute('animation__sway', `property: rotation; from: 0 ${ry - 4} -2; to: 0 ${ry + 4} 2; dir: alternate; loop: true; dur: ${1700 + i * 300}; easing: easeInOutSine`);
-  });
+  // Si ya se estaba reproduciendo (se alejó y volvió) no reinicia: continúa
+  const enCurso = !s.audio.paused && s.audio.currentTime > 0;
+  animarApertura(vista, !vista.abierta || (!enCurso && s.audio.ended));
   for (const [otro, o] of Object.entries(estado)) if (otro !== id) o.audio.pause();
-  if (!silencio) s.audio.play().catch(() => {});
+  if (!enCurso) { if (s.audio.ended) s.audio.currentTime = 0; if (!silencio) setTimeout(() => s.audio.play().catch(() => {}), nuevo || !vista.abierta ? 700 : 0); }
   $('verSin').href = `/escena?id=${id}`; $('holo').href = `/holograma?id=${id}`;
   $('acciones').classList.remove('oculto');
   if (!s.visto) { s.visto = true; api('/activaciones', { method: 'POST', body: { codigo: paseDe(id)?.codigo, escena: id, modo: 'ar' } }).catch(() => {}); }
 }
-let avisoT; function mostrarAviso(m) { clearTimeout(avisoT); toast(m); avisoT = setTimeout(() => {}, 3000); }
+// Al alejar el celular NO se corta: la narración sigue y aparece el retablo flotante en pantalla
 function perdido(id, vista) {
   if (!puedeVer(id)) return;
   const s = estado[id];
   vista.timer = setTimeout(() => {
-    vista.raiz.setAttribute('scale', '0.001 0.001 0.001'); vista.figs.forEach((f) => f.setAttribute('scale', '0.001 0.001 0.001'));
     s.visibles = Math.max(0, s.visibles - 1);
-    if (s.visibles === 0) { s.audio.pause(); if (actual === id) { actual = null; gsap.to('#escaneo', { opacity: 1, duration: .3 }); mostrarSub(''); } }
-  }, 1200);
+    if (s.visibles === 0 && actual === id) mostrarFlot(id);
+  }, 700);
 }
+function mostrarFlot(id) {
+  const s = estado[id];
+  $('flotImg').src = RV(id, 'figuras'); $('flotFondo').src = RV(id, 'centro'); $('flotNom').textContent = s.e.nombre;
+  $('flot').classList.remove('oculto'); gsap.fromTo('#flot', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: 'back.out(1.6)' });
+  gsap.to('#escaneo', { opacity: .55, duration: .3 });
+}
+function ocultarFlot() { if (!$('flot').classList.contains('oculto')) gsap.to('#flot', { opacity: 0, y: 30, duration: .25, onComplete: () => $('flot').classList.add('oculto') }); }
 const subSpan = document.querySelector('#subt span');
 function mostrarSub(txt) { if (subSpan.textContent === txt) return; subSpan.classList.remove('on'); setTimeout(() => { subSpan.textContent = txt; if (txt) subSpan.classList.add('on'); }, 200); }
-setInterval(() => { if (!actual) return; const s = estado[actual]; const t = s.audio.currentTime; mostrarSub((s.subs.find((x) => t >= x.desde && t < x.hasta) || {}).texto || ''); }, 250);
+setInterval(() => { if (!actual) return; const s = estado[actual]; if (s.audio.paused) return; const t = s.audio.currentTime; mostrarSub((s.subs.find((x) => t >= x.desde && t < x.hasta) || {}).texto || ''); }, 250);
+
+// Repetir: vuelve a cerrar el retablo, lo abre otra vez y reinicia la narración
+$('repetir').onclick = () => {
+  if (!actual) return toast('Apunta primero al retablo');
+  const s = estado[actual]; $('repetir').classList.remove('pulso');
+  s.audio.currentTime = 0; if (!silencio) setTimeout(() => s.audio.play().catch(() => {}), 700);
+  s.vistas.forEach((v) => { if (v.abierta) animarApertura(v, true); });
+};
+$('flotCerrar').onclick = () => { if (actual) estado[actual].audio.pause(); ocultarFlot(); actual = null; mostrarSub(''); gsap.to('#escaneo', { opacity: 1, duration: .3 }); };
 
 $('mute').onclick = () => { silencio = !silencio; $('mute').textContent = silencio ? '🔇' : '🔊'; Object.values(estado).forEach((s) => (s.audio.muted = silencio)); if (!silencio && actual) estado[actual].audio.play().catch(() => {}); };
 
