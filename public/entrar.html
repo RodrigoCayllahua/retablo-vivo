@@ -1,56 +1,369 @@
 <!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Entrar · Retablo Vivo</title>
-<meta name="theme-color" content="#FBF7F1"><link rel="manifest" href="/manifest.webmanifest">
+<title>Acceder · Retablo Vivo</title>
+<meta name="theme-color" content="#1a1817"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/css/app.css">
 <style>
-body{background:radial-gradient(circle at 50% 30%,#FFF4DA,#FBF7F1 60%);color:var(--ink);min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.hero{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px 18px;text-align:center}
-.hero img{width:min(56vw,250px);filter:drop-shadow(0 12px 24px rgba(225,10,10,.18));margin-bottom:12px}
-h1{font:700 clamp(40px,11vw,72px)/.9 Oswald;text-transform:uppercase}
-h1 span{color:var(--red)}
-.sub{color:var(--muted);margin:12px 0 24px;max-width:380px;line-height:1.5}
-form{width:100%;max-width:380px;text-align:left;background:#fff;color:var(--ink);padding:20px;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--red)}
-form .btn{width:100%;margin-top:18px}
-.idiomas{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.idiomas button{font:600 12px Inter;border:1.5px solid var(--ink);background:#fff;padding:6px 9px;cursor:pointer}
-.idiomas button.on{background:var(--ink);color:#fff}
+body.spatial-bg {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.auth-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 20px 32px;
+}
+.auth-stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+@media (min-width: 860px) {
+  .auth-stage { grid-template-columns: 1.05fr 0.95fr; }
+}
+.editorial {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 6px;
+}
+.ed-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.ed-num {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(56px, 7vw, 88px);
+  line-height: 0.85;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.ed-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  font-size: 11px;
+  line-height: 1.45;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+.ed-specs b {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.ed-visual {
+  position: relative;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 250px;
+  margin-top: 20px;
+  overflow: hidden;
+}
+.ed-orb {
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.72), rgba(210,204,196,0.22) 60%, rgba(255,255,255,0.35) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 12px 32px rgba(255,255,255,0.45), 0 18px 40px rgba(0,0,0,0.12);
+  display: grid;
+  place-items: center;
+}
+.ed-orb img {
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.28));
+}
+.ed-caption {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+.ed-caption h1 {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.ed-caption span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.auth-panel {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.seg-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+.seg-tabs button {
+  border: 0;
+  background: transparent;
+  color: rgba(247, 245, 242, 0.72);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.seg-tabs button.on {
+  background: #ffffff;
+  color: #121212;
+}
+.auth-panel label { color: rgba(247, 245, 242, 0.76); }
+.auth-panel input {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+.auth-panel input::placeholder { color: rgba(247, 245, 242, 0.45); }
+.auth-panel input:focus {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.submit-row { margin-top: 18px; display: flex; gap: 10px; }
+.submit-row .btn { flex: 1; min-height: 44px; }
+
+.accounts-box {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.accounts-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(247, 245, 242, 0.65);
+  margin-bottom: 10px;
+}
+.accounts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.acc-card {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 11px 12px;
+  text-align: left;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.acc-card:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+.acc-card b {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.acc-card span {
+  display: block;
+  font-size: 11.5px;
+  color: rgba(247, 245, 242, 0.72);
+  word-break: break-all;
+}
+@media (max-width: 560px) {
+  .accounts-grid, .fila { grid-template-columns: 1fr; }
+  .ed-specs { grid-template-columns: 1fr; gap: 8px; }
+}
 </style></head>
-<body>
-<div class="band"></div>
-<canvas id="fx"></canvas>
-<main class="hero">
-  <img src="/assets/retablo.png" alt="Retablo ayacuchano" id="ret">
-  <h1 class="O">Retablo <span>Vivo</span></h1>
-  <p class="sub" data-t="sub">Apunta tu celular al retablo y mira cómo cobra vida con música y narración de Ayacucho.</p>
-  <form id="f">
-    <label for="n" data-t="nom">Tu nombre</label>
-    <input id="n" autocomplete="given-name" required minlength="2" maxlength="60" placeholder="Ej. María">
-    <label for="p" data-t="pais">¿De dónde nos visitas?</label>
-    <input id="p" list="paises" maxlength="40" value="Perú">
-    <datalist id="paises"><option>Perú<option>Argentina<option>Bolivia<option>Brasil<option>Chile<option>Colombia<option>Ecuador<option>España<option>Estados Unidos<option>Francia<option>Alemania<option>Italia<option>Japón<option>México<option>Reino Unido</datalist>
-    <button class="btn red" data-t="go">Entrar a la experiencia ✦</button>
-  </form>
-</main>
+<body class="spatial-bg">
+<div class="auth-wrap">
+  <header class="glass-nav">
+    <a class="nav-brand" href="/">Retablo Vivo</a>
+    <nav class="nav-links">
+      <a href="/">Colección</a>
+      <a href="/ar">Escáner AR</a>
+      <a href="/demo">Demostración</a>
+      <a href="/mapa">Puntos de venta</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn light" href="/demo">Ver QR</a>
+    </div>
+  </header>
+
+  <section class="glass-stage auth-stage">
+    <div class="editorial">
+      <div class="ed-top">
+        <div class="ed-num">01</div>
+        <div class="ed-specs">
+          <div>
+            <b>Retablo Vivo · AR</b>
+            Ayacucho, Perú<br>
+            Escáner QR e imagen 3D
+          </div>
+          <div>
+            <b>Acceso inmediato</b>
+            Modo Cliente y Admin<br>
+            Cámara móvil o laptop
+          </div>
+        </div>
+      </div>
+
+      <div class="ed-visual">
+        <div class="ed-orb">
+          <img src="/assets/retablo.png" alt="Retablo ayacuchano" id="ret">
+        </div>
+        <div class="ed-caption">
+          <div>
+            <h1>El retablo cobra vida</h1>
+            <span>Inicia sesión o regístrate para abrir la cámara AR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-dark auth-panel">
+      <div>
+        <div class="seg-tabs">
+          <button type="button" id="tLogin" class="on">Iniciar sesión</button>
+          <button type="button" id="tReg">Crear cuenta</button>
+        </div>
+
+        <form id="fLogin">
+          <label for="lu">Correo electrónico</label>
+          <input id="lu" type="text" autocomplete="username" required placeholder="cliente@retablovivo.pe">
+          <label for="lp">Contraseña</label>
+          <input id="lp" type="password" autocomplete="current-password" required placeholder="••••••••">
+          <div class="submit-row">
+            <button class="btn light" type="submit">Entrar a la experiencia</button>
+          </div>
+        </form>
+
+        <form id="fReg" class="oculto">
+          <label for="rn">Nombre completo</label>
+          <input id="rn" autocomplete="name" required minlength="2" maxlength="60" placeholder="Ej. María Quispe">
+          <label for="ru">Correo electrónico</label>
+          <input id="ru" type="email" autocomplete="email" required minlength="4" maxlength="80" placeholder="maria@correo.com">
+          <div class="fila">
+            <div>
+              <label for="rpais">País</label>
+              <input id="rpais" list="paises" maxlength="40" value="Perú">
+            </div>
+            <div>
+              <label for="rpw">Contraseña</label>
+              <input id="rpw" type="password" autocomplete="new-password" required minlength="4" placeholder="Mín. 4 caracteres">
+            </div>
+          </div>
+          <datalist id="paises"><option>Perú<option>Argentina<option>Bolivia<option>Brasil<option>Chile<option>Colombia<option>Ecuador<option>España<option>Estados Unidos<option>Francia<option>Alemania<option>Italia<option>Japón<option>México<option>Reino Unido</datalist>
+          <div class="submit-row">
+            <button class="btn light" type="submit">Crear cuenta y escanear</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="accounts-box">
+        <div class="accounts-title">Cuentas listas para probar (1 clic)</div>
+        <div class="accounts-grid">
+          <button type="button" class="acc-card" id="qCli">
+            <b>Modo Cliente</b>
+            <span class="mono">cliente@retablovivo.pe</span>
+            <span class="mono">Clave: cliente2026</span>
+          </button>
+          <button type="button" class="acc-card" id="qAdm">
+            <b>Modo Administrador</b>
+            <span class="mono">admin@retablovivo.pe</span>
+            <span class="mono">Clave: retablo2026</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script type="module">
-import { api, toast, particulas, registrarSW } from '/js/comun.js';
-registrarSW(); particulas(document.getElementById('fx'));
-const next = new URLSearchParams(location.search).get('next') || '/';
-const destino = next.startsWith('/') && !next.startsWith('//') ? next : '/';
-if (localStorage.getItem('rv_visitante')) location.replace(destino);
-gsap.from('#ret', { y: 40, scale: .8, opacity: 0, duration: 1.1, ease: 'back.out(1.6)' });
-gsap.from('h1,.sub,form', { y: 24, opacity: 0, duration: .8, stagger: .12, delay: .25, ease: 'power3.out' });
-gsap.to('#ret', { y: -8, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 1.2 });
-document.getElementById('f').onsubmit = async (ev) => {
+import { api, toast, registrarSW, guardarSesion, visitante } from '/js/comun.js';
+registrarSW();
+
+const params = new URLSearchParams(location.search);
+const rawNext = params.get('next') || '';
+const destino = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+
+const ya = visitante();
+if (ya) location.replace(ya.rol === 'admin' && !rawNext ? '/admin' : destino);
+
+function setTab(modo) {
+  const esLogin = modo === 'login';
+  tLogin.classList.toggle('on', esLogin);
+  tReg.classList.toggle('on', !esLogin);
+  fLogin.classList.toggle('oculto', !esLogin);
+  fReg.classList.toggle('oculto', esLogin);
+}
+tLogin.onclick = () => setTab('login');
+tReg.onclick = () => setTab('reg');
+
+async function entrarCon(usuario, password, irA) {
+  try {
+    const res = await api('/auth/login', { method: 'POST', body: { usuario, password } });
+    guardarSesion(res);
+    const meta = irA || (res.usuario.rol === 'admin' && !rawNext ? '/admin' : destino);
+    location.replace(meta);
+  } catch (e) { toast(e.message); }
+}
+
+fLogin.onsubmit = (ev) => { ev.preventDefault(); entrarCon(lu.value, lp.value); };
+qCli.onclick = () => { lu.value = 'cliente@retablovivo.pe'; lp.value = 'cliente2026'; entrarCon(lu.value, lp.value, rawNext || '/ar'); };
+qAdm.onclick = () => { lu.value = 'admin@retablovivo.pe'; lp.value = 'retablo2026'; entrarCon(lu.value, lp.value, rawNext || '/admin'); };
+
+fReg.onsubmit = async (ev) => {
   ev.preventDefault();
   try {
-    const v = await api('/visitantes', { method: 'POST', body: { nombre: n.value, pais: p.value } });
-    localStorage.setItem('rv_visitante', JSON.stringify(v));
-    gsap.to('main', { opacity: 0, y: -20, duration: .35, onComplete: () => location.replace(destino) });
+    const res = await api('/auth/registro', {
+      method: 'POST',
+      body: { nombre: rn.value, usuario: ru.value, pais: rpais.value, password: rpw.value }
+    });
+    guardarSesion(res);
+    toast('Cuenta creada · abriendo escáner AR');
+    location.replace(rawNext || '/ar');
   } catch (e) { toast(e.message); }
 };
+
+gsap.from('.glass-stage', { y: 18, opacity: 0, duration: 0.55, ease: 'power3.out' });
 </script>
 </body></html>

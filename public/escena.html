@@ -1,46 +1,123 @@
 <!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Escena · Retablo Vivo</title><meta name="theme-color" content="#FBF7F1">
+<title>Escena 2D · Retablo Vivo</title><meta name="theme-color" content="#1a1817">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/css/app.css">
 <style>
-body{background:var(--bg);color:var(--ink);min-height:100svh;overflow:hidden}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-#esc{position:fixed;inset:0;background:radial-gradient(circle at 50% 62%,#FFE7A8,#FBF7F1 70%)}
-.top{position:fixed;top:0;left:0;right:0;z-index:5;padding:calc(env(safe-area-inset-top) + 12px) 14px;display:flex;justify-content:space-between;align-items:flex-start}
-.top a{color:var(--ink);text-decoration:none;font-weight:600;background:#fff;border:2px solid var(--ink);padding:8px 12px}
-h1{font:700 clamp(20px,5.6vw,38px) Oswald;text-transform:uppercase;text-align:center;position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:50%;transform:translateX(-50%);z-index:5;color:var(--red);background:rgba(255,255,255,.92);border:2px solid var(--ink);padding:4px 14px;white-space:nowrap}
-#sub{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:5;text-align:center;min-height:50px}
-#sub span{display:inline-block;background:rgba(255,255,255,.94);border:2px solid var(--ink);padding:9px 14px;border-left:3px solid var(--gold);font-size:16px;line-height:1.45;max-width:560px}
-.ctl{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:0;right:0;z-index:5;display:flex;justify-content:center;gap:10px}
+body { min-height: 100svh; overflow: hidden; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+#esc {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 58%, #f8e3b4 0%, #dcd4c8 48%, #2e2926 100%);
+}
+.hud-top {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 14px;
+  right: 14px;
+  z-index: 6;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+.title-badge {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 78px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: rgba(24, 22, 21, 0.68);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  color: #ffffff;
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(20px, 5vw, 32px);
+  text-transform: uppercase;
+  padding: 5px 22px;
+  white-space: nowrap;
+}
+#sub {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  z-index: 5;
+  text-align: center;
+  min-height: 48px;
+}
+#sub span {
+  display: inline-block;
+  background: rgba(24, 22, 21, 0.78);
+  backdrop-filter: blur(18px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+  padding: 10px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: 560px;
+}
+.ctl {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(24, 22, 21, 0.65);
+  backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
 </style><style id="cssEsc"></style></head>
 <body>
-<div class="band" style="position:fixed;top:0;left:0;right:0;z-index:6"></div>
 <div id="esc"></div><canvas id="fx"></canvas>
-<div class="top"><a href="/">← Inicio</a><a id="aAr" href="/ar">📷 Modo AR</a></div>
-<h1 id="nom"></h1>
+<header class="glass-nav hud-top">
+  <a class="nav-brand" href="/">← Colección</a>
+  <div class="nav-actions">
+    <a class="btn light" id="aAr" href="/ar">Abrir Cámara AR</a>
+  </div>
+</header>
+<h1 class="title-badge" id="nom"></h1>
 <div id="sub"><span hidden></span></div>
-<div class="ctl"><button class="btn red" id="play">▶ Reproducir</button><a class="btn green" id="holo">✦ Holograma</a></div>
+<div class="ctl">
+  <button class="btn red" id="play" type="button">▶ Reproducir</button>
+  <a class="btn green" id="holo" href="/holograma?id=nac">Modo Holograma</a>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script type="module">
 import { api, toast, subtitulos, particulas, exigirVisitante, puedeVer, paseDe } from '/js/comun.js';
 import { montarEscena, CSS_ESCENA } from '/js/escena2d.js';
-if (!exigirVisitante()) throw 0;
+(async () => {
+if (!exigirVisitante()) return;
 cssEsc.textContent = CSS_ESCENA;
 const q = new URLSearchParams(location.search); const id = q.get('id') || 'nac'; const cod = paseDe(id)?.codigo;
-if (!puedeVer(id)) { location.replace('/ar'); throw 0; }
-const e = await api('/escenas/' + id).catch((err) => { toast(err.message); throw err; });
-nom.textContent = e.nombre; holo.href = '/holograma?id=' + id; 
+if (!puedeVer(id)) { location.replace('/ar'); return; }
+let e;
+try { e = await api('/escenas/' + id); } catch (err) { toast(err.message); return; }
+nom.textContent = e.nombre; holo.href = '/holograma?id=' + id;
 particulas(fx, id === 'tij' ? ['#E10A0A', '#00976E', '#F2B705'] : ['#F2B705', '#E10A0A', '#0d3fa8']);
 montarEscena(document.getElementById('esc'), e);
 const audio = new Audio(e.audio); let subs = [], registrado = false;
 audio.onloadedmetadata = () => (subs = subtitulos(e.narracion, audio.duration));
 const span = document.querySelector('#sub span');
-audio.ontimeupdate = () => { const s = subs.find((x) => audio.currentTime >= x.desde && audio.currentTime < x.hasta); span.hidden = !s; if (s && span.textContent !== s.texto) { span.textContent = s.texto; gsap.from(span, { y: 8, opacity: 0, duration: .3 }); } };
+audio.ontimeupdate = () => {
+  const s = subs.find((x) => audio.currentTime >= x.desde && audio.currentTime < x.hasta);
+  span.hidden = !s;
+  if (s && span.textContent !== s.texto) { span.textContent = s.texto; gsap.from(span, { y: 8, opacity: 0, duration: .3 }); }
+};
 audio.onended = () => (play.textContent = '↻ Repetir');
 play.onclick = () => {
-  if (audio.paused) { audio.play(); play.textContent = '❚❚ Pausa'; if (!registrado) { registrado = true; api('/activaciones', { method: 'POST', body: { codigo: cod || undefined, escena: id, modo: 'video' } }).catch(() => {}); } }
-  else { audio.pause(); play.textContent = '▶ Reproducir'; }
+  if (audio.paused) {
+    audio.play(); play.textContent = '❚❚ Pausa';
+    if (!registrado) { registrado = true; api('/activaciones', { method: 'POST', body: { codigo: cod || undefined, escena: id, modo: 'video' } }).catch(() => {}); }
+  } else {
+    audio.pause(); play.textContent = '▶ Reproducir';
+  }
 };
+})();
 </script>
 </body></html>

@@ -3,7 +3,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { db, motor, iniciarDB, codigoEjemplar, nuevaClave, ahoraLima } from './src/db.js';
+import { db, motor, iniciarDB, codigoEjemplar, nuevaClave, ahoraLima, hashPassword, verifyPassword } from './src/db.js';
 import { ESCENAS, escenaPorId } from './src/escenas.js';
 import { guiaActiva, preguntarGuia, Anthropic } from './src/guia.js';
 
@@ -13,7 +13,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'retablo2026';
 const SECRET = process.env.TOKEN_SECRET || crypto.createHash('sha256').update('rv:' + ADMIN_PASSWORD).digest('hex');
 if (!process.env.ADMIN_PASSWORD) console.warn('⚠ Usando la contraseña de prueba "retablo2026". Define ADMIN_PASSWORD en producción.');
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '15mb' }));
 
 // ---------- utilidades ----------
 const ok = (res, data, status = 200) => res.status(status).json({ ok: true, data });
@@ -133,11 +133,57 @@ api.post('/activaciones', h(async (req, res) => {
   ok(res, { id: r.id }, 201);
 }));
 
-// Autenticación del panel de ventas
-api.post('/auth/login', (req, res) => {
-  const { password } = req.body || {};
-  if (typeof password !== 'string' || password !== ADMIN_PASSWORD) return fail(res, 401, 'Contraseña incorrecta');
-  ok(res, { token: firmar({ rol: 'admin', exp: Date.now() + 12 * 3600 * 1000 }) });
+// Autenticación de clientes y administrador
+api.post('/auth/registro', h(async (req, res) => {
+  const usuario = String(req.body?.usuario || '').trim().toLowerCase().slice(0, 80);
+  const nombre = String(req.body?.nombre || '').trim().slice(0, 60);
+  const pais = String(req.body?.pais || 'Perú').trim().slice(0, 40) || 'Perú';
+  const password = String(req.body?.password || '');
+  if (nombre.length < 2) return fail(res, 400, 'Escribe tu nombre');
+  if (usuario.length < 3) return fail(res, 400, 'Escribe un usuario o correo válido (mínimo 3 caracteres)');
+  if (password.length < 4) return fail(res, 400, 'La contraseña debe tener al menos 4 caracteres');
+  if (usuario === 'admin' || usuario === 'admin@retablovivo.pe') return fail(res, 409, 'Ese usuario está reservado');
+  const existe = await db.get('SELECT id FROM usuarios WHERE usuario = ?', [usuario]);
+  if (existe) return fail(res, 409, 'Ese usuario ya existe. Inicia sesión con tu contraseña.');
+  const fecha = ahoraLima();
+  const r = await db.run(
+    'INSERT INTO usuarios (usuario, nombre, pais, rol, password_hash, fecha) VALUES (?, ?, ?, ?, ?, ?)',
+    [usuario, nombre, pais, 'cliente', hashPassword(password), fecha],
+    { id: true }
+  );
+  await db.run('INSERT INTO visitantes (nombre, pais, fecha) VALUES (?, ?, ?)', [nombre, pais, fecha]);
+  const token = firmar({ rol: 'cliente', uid: r.id, usuario, nombre, pais, exp: Date.now() + 90 * 864e5 });
+  ok(res, { token, usuario: { id: r.id, usuario, nombre, pais, rol: 'cliente' } }, 201);
+}));
+
+api.post('/auth/login', h(async (req, res) => {
+  const { usuario, password } = req.body || {};
+  if (typeof password !== 'string' || !password) return fail(res, 400, 'Escribe tu contraseña');
+  const userNorm = typeof usuario === 'string' && usuario.trim() ? usuario.trim().toLowerCase() : 'admin';
+  const lookup = userNorm === 'admin@retablovivo.pe' ? 'admin' : userNorm;
+
+  // Compatibilidad con contraseña de administrador por variable de entorno
+  if (lookup === 'admin' && password === ADMIN_PASSWORD) {
+    const token = firmar({ rol: 'admin', usuario: 'admin@retablovivo.pe', nombre: 'Administrador', pais: 'Perú', exp: Date.now() + 12 * 3600 * 1000 });
+    return ok(res, { token, usuario: { id: 0, usuario: 'admin@retablovivo.pe', nombre: 'Administrador', pais: 'Perú', rol: 'admin' } });
+  }
+
+  const u = await db.get('SELECT id, usuario, nombre, pais, rol, password_hash FROM usuarios WHERE usuario = ?', [lookup]);
+  if (!u || !verifyPassword(password, u.password_hash)) return fail(res, 401, 'Usuario o contraseña incorrectos');
+
+  const exp = u.rol === 'admin' ? Date.now() + 12 * 3600 * 1000 : Date.now() + 90 * 864e5;
+  const token = firmar({ rol: u.rol, uid: u.id, usuario: u.usuario, nombre: u.nombre, pais: u.pais, exp });
+  if (u.rol === 'cliente') {
+    await db.run('INSERT INTO visitantes (nombre, pais, fecha) VALUES (?, ?, ?)', [u.nombre, u.pais, ahoraLima()]);
+  }
+  ok(res, { token, usuario: { id: u.id, usuario: u.usuario, nombre: u.nombre, pais: u.pais, rol: u.rol } });
+}));
+
+api.get('/auth/yo', (req, res) => {
+  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
+  const p = verificar(token);
+  if (!p) return fail(res, 401, 'Sesión expirada');
+  ok(res, { id: p.uid || 0, usuario: p.usuario || p.rol, nombre: p.nombre || 'Visitante', pais: p.pais || 'Perú', rol: p.rol });
 });
 
 // Ventas (solo administrador)
@@ -300,12 +346,66 @@ api.post('/guia', async (req, res) => {
   }
 });
 
+// Experiencias AR personalizadas (creadas por el Administrador desde una imagen)
+api.get('/experiencias', h(async (req, res) => {
+  ok(res, await db.all('SELECT id, clave, titulo, descripcion, imagen_data, estilo, escaneos, fecha FROM experiencias ORDER BY id DESC'));
+}));
+
+api.get('/experiencias/:clave', h(async (req, res) => {
+  const exp = await db.get('SELECT id, clave, titulo, descripcion, imagen_data, audio_data, estilo, escaneos, fecha FROM experiencias WHERE clave = ?', [req.params.clave]);
+  if (!exp) return fail(res, 404, 'Experiencia AR no encontrada');
+  ok(res, exp);
+}));
+
+api.get('/experiencias/:clave/target.mind', h(async (req, res) => {
+  const exp = await db.get('SELECT mind_data FROM experiencias WHERE clave = ?', [req.params.clave]);
+  if (!exp || !exp.mind_data) return res.status(404).send('Not found');
+  const buf = Buffer.from(exp.mind_data, 'base64');
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(buf);
+}));
+
+api.post('/experiencias', soloAdmin, h(async (req, res) => {
+  const titulo = String(req.body?.titulo || '').trim().slice(0, 80);
+  const descripcion = String(req.body?.descripcion || '').trim().slice(0, 500);
+  const imagen_data = String(req.body?.imagen_data || '');
+  const mind_data = String(req.body?.mind_data || '');
+  const audio_data = String(req.body?.audio_data || '');
+  const estilo = ['retablo', 'flotante', 'prisma'].includes(req.body?.estilo) ? req.body.estilo : 'retablo';
+  if (titulo.length < 2) return fail(res, 400, 'Escribe un título para la experiencia AR');
+  if (!imagen_data.startsWith('data:image/')) return fail(res, 400, 'Sube una imagen válida');
+  if (!mind_data || mind_data.length < 20) return fail(res, 400, 'Falta compilar la imagen para AR');
+  const clave = 'exp-' + crypto.randomBytes(5).toString('base64url');
+  const r = await db.run(
+    'INSERT INTO experiencias (clave, titulo, descripcion, imagen_data, mind_data, audio_data, estilo, fecha) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [clave, titulo, descripcion, imagen_data, mind_data, audio_data, estilo, ahoraLima()],
+    { id: true }
+  );
+  ok(res, await db.get('SELECT id, clave, titulo, descripcion, imagen_data, estilo, escaneos, fecha FROM experiencias WHERE id = ?', [r.id]), 201);
+}));
+
+api.post('/experiencias/:clave/escaneo', h(async (req, res) => {
+  await db.run('UPDATE experiencias SET escaneos = escaneos + 1 WHERE clave = ?', [req.params.clave]);
+  ok(res, { ok: true });
+}));
+
+api.delete('/experiencias/:clave', soloAdmin, h(async (req, res) => {
+  const r = await db.run('DELETE FROM experiencias WHERE clave = ?', [req.params.clave]);
+  if (!r.changes) return fail(res, 404, 'Experiencia no encontrada');
+  ok(res, { eliminada: req.params.clave });
+}));
+
 api.use((req, res) => fail(res, 404, 'Ruta de la API no encontrada'));
 app.use('/api', api);
 
 // ---------- Frontend (PWA) ----------
-// QR único de cada tarjeta: /r/<clave secreta>  →  experiencia de ese ejemplar
-app.get('/r/:clave', (req, res) => res.redirect(`/ar?q=${encodeURIComponent(req.params.clave)}`));
+// QR único de cada tarjeta o experiencia AR: /r/<clave>
+app.get('/r/:clave', (req, res) => {
+  const c = req.params.clave;
+  if (c.startsWith('exp-')) return res.redirect(`/ar?exp=${encodeURIComponent(c)}`);
+  return res.redirect(`/ar?q=${encodeURIComponent(c)}`);
+});
 app.use(express.static(path.resolve('public'), { extensions: ['html'] }));
 
 app.use((err, req, res, next) => {
@@ -314,8 +414,8 @@ app.use((err, req, res, next) => {
 });
 
 await iniciarDB();
-app.listen(PORT, () => {
-  console.log(`Retablo Vivo listo en http://localhost:${PORT}  ·  base de datos: ${motor === 'postgres' ? 'PostgreSQL (Supabase)' : 'SQLite local'}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Retablo Vivo listo en http://0.0.0.0:${PORT}  ·  base de datos: ${motor === 'postgres' ? 'PostgreSQL (Supabase)' : 'SQLite local'}`);
   console.log(`Escenas: ${ESCENAS.map((e) => e.nombre).join(', ')} · ejemplares: ${ESCENAS.map((e) => codigoEjemplar(e.prefijo, 1) + '…').join(' ')}`);
   console.log(`Guía con IA: ${guiaActiva ? 'activada' : 'desactivada (falta ANTHROPIC_API_KEY)'}`);
 });

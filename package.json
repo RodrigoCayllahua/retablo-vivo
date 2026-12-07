@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node --no-warnings server.js",
     "dev": "node --watch --no-warnings server.js",
+    "build": "node --check server.js && node --check src/db.js && node --check src/escenas.js && node --check src/guia.js && node --check public/js/comun.js && node --check public/js/escena2d.js",
+    "lint": "node --check server.js && node --check src/db.js && node --check src/escenas.js && node --check src/guia.js && node --check public/js/comun.js && node --check public/js/escena2d.js",
     "local": "node --no-warnings --env-file=.env server.js"
   },
   "engines": {
@@ -17,6 +19,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "express": "^4.22.3",
+    "jsqr": "^1.4.0",
     "pg": "^8.23.1"
   }
 }

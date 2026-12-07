@@ -1,46 +1,203 @@
 <!doctype html>
 <html lang="es"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Demostración · Retablo Vivo</title><link rel="stylesheet" href="/css/app.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QR de demostración · Retablo Vivo</title>
+<meta name="theme-color" content="#1a1817"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/css/app.css">
 <style>
-body{background:var(--bg)}
-header{text-align:center;padding:26px 16px 6px}
-header h1{font:700 clamp(30px,5vw,48px)/1 Oswald;text-transform:uppercase}header h1 span{color:var(--red)}
-header p{color:var(--muted);margin-top:8px;max-width:640px;margin-inline:auto;line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;max-width:1100px;margin:22px auto;padding:0 16px}
-.demo{padding:18px;text-align:center}
-.demo h2{font:700 24px Oswald;text-transform:uppercase}.demo .t{font:700 12px Inter;letter-spacing:.15em;text-transform:uppercase;margin:2px 0 12px}
-.nac .t{color:#0d3fa8}.tij .t{color:var(--green)}
-.fila{display:grid;grid-template-columns:.8fr 1.2fr;gap:10px;align-items:end}
-.qr{display:flex;justify-content:center;padding:10px;background:#fff;border:2px solid var(--ink);width:190px;margin:0 auto 12px}
-.qr img,.qr canvas{width:100%!important;height:auto!important;max-width:210px}
-.marca img{width:100%;border:1px solid #ddd;background:#fff}.marca small{margin-top:2px}
-.demo small{display:block;color:var(--muted);margin-top:6px;font-size:12.5px;line-height:1.4}
-.pasos{max-width:1100px;margin:0 auto 30px;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;counter-reset:p}
-.pasos div{background:#fff;border:2px solid var(--ink);padding:12px 12px 12px 50px;position:relative;font-size:14px;line-height:1.45}
-.pasos div::before{counter-increment:p;content:counter(p);position:absolute;left:12px;top:12px;width:26px;height:26px;background:var(--red);color:#fff;font:700 15px Oswald;display:grid;place-items:center}
-.acc{text-align:center;margin-bottom:30px}
-@media print{html,body{background:#fff!important}.acc,.band,.pasos{display:none}.demo:last-child{page-break-after:auto}.qr{width:300px!important}.marca img{max-height:330px;object-fit:contain}.demo{box-shadow:none;break-inside:avoid;page-break-after:always}.grid{display:block}.demo{margin-bottom:0}.qr{width:260px}body{background:#fff}header{padding-top:6px}}
+body.spatial-bg { min-height: 100svh; }
+.head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.head-row .num {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(46px, 6vw, 68px);
+  line-height: 0.85;
+  font-weight: 700;
+}
+.head-row h1 {
+  font-family: 'Oswald', sans-serif;
+  font-size: clamp(26px, 4vw, 36px);
+  text-transform: uppercase;
+  line-height: 1;
+}
+.head-row p {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+  max-width: 560px;
+  margin-top: 6px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 18px;
+}
+.demo {
+  padding: 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.demo h2 { font-family: 'Oswald', sans-serif; font-size: 24px; text-transform: uppercase; line-height: 1; }
+.demo .t { font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+.qr {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid rgba(18, 18, 18, 0.14);
+  width: 200px;
+  margin: 0 auto;
+}
+.qr img, .qr canvas { width: 100% !important; height: auto !important; max-width: 180px; }
+.fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.marca img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.5); background: #fff; }
+.marca small { display: block; margin-top: 4px; font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+.demo small.nota { color: var(--ink-soft); font-size: 12.5px; line-height: 1.45; }
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+  counter-reset: p;
+}
+.pasos div {
+  background: rgba(255, 255, 255, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 18px;
+  padding: 14px 14px 14px 48px;
+  position: relative;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.pasos div::before {
+  counter-increment: p;
+  content: counter(p);
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #141414;
+  color: #ffffff;
+  font-family: 'Oswald', sans-serif;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+
+@media print {
+  html, body { background: #fff !important; }
+  .glass-nav, .acc, .pasos { display: none !important; }
+  .glass-stage, .glass-card { background: #fff !important; box-shadow: none !important; border: 1px solid #ccc !important; }
+  .grid { display: block; }
+  .demo { break-inside: avoid; page-break-after: always; margin-bottom: 16px; }
+  .demo:last-child { page-break-after: auto; }
+  .qr { width: 240px !important; }
+  @page { size: A4; margin: 12mm; }
+}
 </style></head>
-<body>
-<div class="band"></div>
-<header><span class="tag">Modo demostración</span><h1>Retablo <span>Vivo</span> en vivo</h1>
-<p>Escanea el QR con la cámara del celular, toca <b>Comenzar</b> y apunta al retablo: aparece cerrado, se abre y sus figuras cobran vida. Estos QR son solo para presentar el proyecto; los de venta son únicos para cada comprador.</p></header>
-<section class="grid">
-  <article class="card demo nac"><h2>Nacimiento ayacuchano</h2><div class="t">Retablo real · S/ 12</div>
-    <div class="qr" id="qrNac"></div>
-    <div class="fila"><div class="marca"><img src="/assets/marcadores/nac_cerrado.jpg" alt="Nacimiento cerrado"><small>Cerrado</small></div><div class="marca"><img src="/assets/marcadores/nac_abierto.jpg" alt="Nacimiento abierto"><small>Abierto</small></div></div>
-    <small>Apunta la cámara al <b>retablo real</b> o a estas fotos (cerrado o abierto).</small></article>
-  <article class="card demo tij"><h2>Danza de las tijeras</h2><div class="t">Retablo de demostración</div>
-    <div class="qr" id="qrTij"></div>
-    <div class="fila"><div class="marca"><img src="/assets/marcadores/tij_cerrado.jpg" alt="Danza de las tijeras cerrado"><small>Cerrado</small></div><div class="marca"><img src="/assets/marcadores/tij_abierto.jpg" alt="Danza de las tijeras abierto"><small>Abierto</small></div></div>
-    <small>Apunta la cámara a estas fotos (en pantalla o impresas).</small></article>
-</section>
-<div class="pasos"><div>Abre la cámara del celular y escanea el QR.</div><div>Escribe tu nombre y país (solo la primera vez).</div><div>Toca <b>Comenzar</b> y permite la cámara.</div><div>Apunta al retablo: se abre y cobra vida. Si alejas el celular la historia sigue; toca <b>↻ Repetir</b> para verla otra vez.</div></div>
-<div class="acc"><button class="btn red" onclick="print()">🖨 Imprimir esta hoja</button></div>
+<body class="spatial-bg">
+<div class="wrap">
+  <header class="glass-nav">
+    <a class="nav-brand" href="/">Retablo Vivo</a>
+    <nav class="nav-links">
+      <a href="/">Colección</a>
+      <a href="/ar">Escáner AR</a>
+      <a href="/demo" class="active">QR Demo</a>
+      <a href="/mapa">Puntos de venta</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn light" href="/ar">Abrir Cámara AR</a>
+    </div>
+  </header>
+
+  <main class="glass-stage">
+    <div class="head-row">
+      <div style="display:flex;align-items:flex-end;gap:18px">
+        <span class="num">QR</span>
+        <div>
+          <h1>Hoja de demostración AR</h1>
+          <p>Escanea cualquier QR desde la cámara del escáner AR (en celular o laptop) y apunta al retablo correspondiente: cerrado o abierto.</p>
+        </div>
+      </div>
+      <div class="acc" style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn green" href="/ar">Abrir escáner AR</a>
+        <button class="btn" type="button" onclick="print()">Imprimir hoja</button>
+      </div>
+    </div>
+
+    <section class="grid" id="demoGrid">
+      <article class="glass-card demo">
+        <div>
+          <h2>Nacimiento ayacuchano</h2>
+          <div class="t">Retablo oficial · Demo</div>
+        </div>
+        <div class="qr" id="qrNac"></div>
+        <div class="fila">
+          <div class="marca"><img src="/assets/marcadores/nac_cerrado.jpg" alt="Nacimiento cerrado"><small>Cerrado</small></div>
+          <div class="marca"><img src="/assets/marcadores/nac_abierto.jpg" alt="Nacimiento abierto"><small>Abierto</small></div>
+        </div>
+        <small class="nota">Apunta la cámara al retablo real o a cualquiera de estas dos fotografías.</small>
+      </article>
+
+      <article class="glass-card demo">
+        <div>
+          <h2>Danza de las tijeras</h2>
+          <div class="t">Retablo oficial · Demo</div>
+        </div>
+        <div class="qr" id="qrTij"></div>
+        <div class="fila">
+          <div class="marca"><img src="/assets/marcadores/tij_cerrado.jpg" alt="Danza de las tijeras cerrado"><small>Cerrado</small></div>
+          <div class="marca"><img src="/assets/marcadores/tij_abierto.jpg" alt="Danza de las tijeras abierto"><small>Abierto</small></div>
+        </div>
+        <small class="nota">Apunta la cámara al retablo o a estas fotos en pantalla o impresas.</small>
+      </article>
+    </section>
+
+    <div class="pasos">
+      <div>Abre el <b>Escáner AR</b> o escanea un código QR con la cámara de tu dispositivo.</div>
+      <div>Toca <b>Activar cámara AR</b> y permite el acceso (funciona en celular o webcam de laptop).</div>
+      <div>Apunta al retablo o imagen objetivo: sus puertas cobran vida en 3D con audio.</div>
+      <div>Si mueves la cámara la historia continúa; usa <b>Repetir</b> cuando quieras.</div>
+    </div>
+  </main>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-for (const [id, el] of [['nac', 'qrNac'], ['tij', 'qrTij']])
-  new QRCode(document.getElementById(el), { text: `${location.origin}/r/demo-${id}`, width: 420, height: 420, correctLevel: QRCode.CorrectLevel.M });
+<script type="module">
+import { api } from '/js/comun.js';
+(async () => {
+for (const [id, el] of [['nac', 'qrNac'], ['tij', 'qrTij']]) {
+  new QRCode(document.getElementById(el), { text: `${location.origin}/r/demo-${id}`, width: 320, height: 320, correctLevel: QRCode.CorrectLevel.M });
+}
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+try {
+  const custom = await api('/experiencias');
+  for (const c of custom) {
+    const art = document.createElement('article');
+    art.className = 'glass-card demo';
+    const qId = 'qr_' + c.clave.replace(/[^a-z0-9_-]/gi, '');
+    art.innerHTML = `
+      <div><h2>${esc(c.titulo)}</h2><div class="t">Experiencia AR · ${esc(c.estilo)}</div></div>
+      <div class="qr" id="${qId}"></div>
+      <div class="marca"><img src="${esc(c.imagen_data)}" alt="${esc(c.titulo)}" referrerpolicy="no-referrer"><small>Imagen objetivo</small></div>
+      <small class="nota">${esc(c.descripcion || 'Escanea el QR y apunta a esta imagen para verla en AR.')}</small>
+      <a class="btn" href="/ar?exp=${encodeURIComponent(c.clave)}">Abrir en cámara AR</a>`;
+    demoGrid.appendChild(art);
+    new QRCode(document.getElementById(qId), { text: `${location.origin}/r/${c.clave}`, width: 320, height: 320, correctLevel: QRCode.CorrectLevel.M });
+  }
+} catch {}
+})();
 </script>
 </body></html>

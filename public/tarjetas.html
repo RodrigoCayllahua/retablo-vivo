@@ -2,27 +2,56 @@
 <html lang="es"><head>
 <meta charset="utf-8"><title>Tarjetas QR · Retablo Vivo</title><link rel="stylesheet" href="/css/app.css">
 <style>
-body{background:#ddd}.no-print{padding:14px;text-align:center}
-.hoja{display:grid;grid-template-columns:repeat(2,95mm);gap:5mm;justify-content:center;padding:8mm}
-.t{width:95mm;height:60mm;background:#fff;display:grid;grid-template-columns:57mm 1fr;border:1px dashed #999;overflow:hidden;position:relative;break-inside:avoid}
-.t::before{content:'';position:absolute;top:0;left:0;right:0;height:3mm;background:repeating-linear-gradient(90deg,#E10A0A 0 5mm,#F2B705 5mm 6.5mm,#E10A0A 6.5mm 11.5mm,#00976E 11.5mm 13mm)}
-.t .izq{display:flex;align-items:center;justify-content:center;padding:3.5mm 0 0 1.5mm}.t .izq img{width:54mm;height:54mm}
-.t .der{padding:6mm 3mm 3mm;display:flex;flex-direction:column;align-items:center;text-align:center}
-.t h3{font:700 13pt/1 Oswald;text-transform:uppercase}.t h3 span{color:#E10A0A}
-.t .esc{font:600 8pt Inter;color:#555;margin:1mm 0 2mm}
-.t .q{display:flex;flex-direction:column;gap:1.5mm;align-items:center;margin-top:auto}.t .q canvas,.t .q img{width:22mm!important;height:22mm!important}
-.t .cod{font:700 10pt ui-monospace,monospace}.t .n{font:700 8pt Inter;color:#00976E}.t small{font-size:5.6pt;color:#666;display:block;margin-top:.5mm;line-height:1.2}
-@media print{body{background:#fff}.no-print{display:none}.hoja{padding:0}@page{size:A4;margin:10mm}}
+body.spatial-bg { min-height: 100svh; }
+.no-print {
+  max-width: 960px;
+  margin: 18px auto;
+  padding: 18px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hoja { display: grid; grid-template-columns: repeat(2, 95mm); gap: 5mm; justify-content: center; padding: 8mm; }
+.t { width: 95mm; height: 60mm; background: #fff; display: grid; grid-template-columns: 57mm 1fr; border: 1px dashed #999; overflow: hidden; position: relative; break-inside: avoid; }
+.t::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3mm; background: repeating-linear-gradient(90deg, #E10A0A 0 5mm, #F2B705 5mm 6.5mm, #E10A0A 6.5mm 11.5mm, #00976E 11.5mm 13mm); }
+.t .izq { display: flex; align-items: center; justify-content: center; padding: 3.5mm 0 0 1.5mm; }
+.t .izq img { width: 54mm; height: 54mm; object-fit: cover; }
+.t .der { padding: 6mm 3mm 3mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.t h3 { font: 700 13pt/1 Oswald; text-transform: uppercase; }
+.t h3 span { color: #E10A0A; }
+.t .esc { font: 600 8pt 'Plus Jakarta Sans', sans-serif; color: #555; margin: 1mm 0 2mm; }
+.t .q { display: flex; flex-direction: column; gap: 1.5mm; align-items: center; margin-top: auto; }
+.t .q canvas, .t .q img { width: 22mm !important; height: 22mm !important; }
+.t .cod { font: 700 10pt 'JetBrains Mono', monospace; }
+.t .n { font: 700 8pt 'Plus Jakarta Sans', sans-serif; color: #00976E; }
+.t small { font-size: 5.6pt; color: #666; display: block; margin-top: .5mm; line-height: 1.2; }
+@media print {
+  html, body { background: #fff !important; }
+  .no-print { display: none !important; }
+  .hoja { padding: 0; }
+  @page { size: A4; margin: 10mm; }
+}
 </style></head>
-<body>
-<div class="no-print"><b>20 tarjetas (10 Nacimiento + 10 Danza de las tijeras).</b> Imprime en cartulina A4 y recorta. Cada tarjeta trae el marcador AR (imagen) y su QR. El QR abre: <code id="base"></code>
-  <br><button class="btn red" onclick="print()" style="margin-top:10px">🖨 Imprimir</button></div>
+<body class="spatial-bg">
+<div class="glass-stage no-print">
+  <div>
+    <b class="O" style="font-size:20px">20 tarjetas QR listas para imprimir</b>
+    <div style="font-size:13px;color:var(--ink-soft);margin-top:3px">Imprime en cartulina A4 y recorta. Cada tarjeta abre <code id="base" class="mono"></code></div>
+  </div>
+  <div style="display:flex;gap:10px">
+    <a class="btn ghost" href="/admin">← Volver al panel</a>
+    <button class="btn red" type="button" onclick="print()">Imprimir A4</button>
+  </div>
+</div>
 <div class="hoja" id="hoja"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import { api, esAdmin } from '/js/comun.js';
-if (!esAdmin()) { location.replace('/admin'); throw 0; }
-base.textContent = location.origin + '/r/… (clave secreta de cada ejemplar)';
+(async () => {
+if (!esAdmin()) { location.replace('/admin'); return; }
+base.textContent = location.origin + '/r/…';
 const solo = new URLSearchParams(location.search).get('c');
 const ejs = (await api('/ejemplares')).filter((e) => !solo || e.codigo === solo);
 const marca = { nac: '/assets/marcadores/nac_cerrado.jpg', tij: '/assets/marcadores/tij_cerrado.jpg' };
@@ -33,5 +62,6 @@ for (const e of ejs) {
   hoja.appendChild(t);
   new QRCode(t.querySelector('.qr'), { text: `${location.origin}/r/${e.clave}`, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
 }
+})();
 </script>
 </body></html>

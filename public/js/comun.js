@@ -57,9 +57,31 @@ export function registrarSW() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
-// Sesión del visitante (login sencillo: nombre + país). Se guarda en el celular.
+// Sesión del usuario (cliente o administrador). Se guarda en el navegador.
+export function guardarSesion({ token, usuario }) {
+  const sesion = { ...usuario, token };
+  try {
+    localStorage.setItem('rv_visitante', JSON.stringify(sesion));
+    if (usuario?.rol === 'admin') localStorage.setItem('rv_token', token);
+    else localStorage.removeItem('rv_token');
+  } catch {}
+  return sesion;
+}
+export function cerrarSesion(ir = '/entrar') {
+  try {
+    localStorage.removeItem('rv_visitante');
+    localStorage.removeItem('rv_token');
+  } catch {}
+  if (ir) location.replace(ir);
+}
 export function visitante() {
-  try { return JSON.parse(localStorage.getItem('rv_visitante')); } catch { return null; }
+  try {
+    const v = JSON.parse(localStorage.getItem('rv_visitante'));
+    if (!v || !v.token) return null;
+    const payload = JSON.parse(atob(v.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+    if (payload.exp && payload.exp <= Date.now()) { localStorage.removeItem('rv_visitante'); return null; }
+    return v;
+  } catch { return null; }
 }
 export function exigirVisitante() {
   const v = visitante();
@@ -71,7 +93,10 @@ export function exigirVisitante() {
 export function tokenAdmin() { try { return localStorage.getItem('rv_token'); } catch { return null; } }
 export function esAdmin() {
   const t = tokenAdmin(); if (!t) return false;
-  try { return JSON.parse(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp > Date.now(); } catch { return false; }
+  try {
+    const p = JSON.parse(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+    return p.rol === 'admin' && p.exp > Date.now();
+  } catch { return false; }
 }
 
 // Identificador anónimo de este celular (para limitar cuántos celulares usan un QR)
@@ -93,4 +118,4 @@ export async function activarQR(clave) {
   return lista[0];
 }
 export const paseDe = (escena) => pases().find((p) => p.escena === escena);
-export const puedeVer = (escena) => esAdmin() || Boolean(paseDe(escena));
+export const puedeVer = (escena) => esAdmin() || Boolean(visitante()?.token) || Boolean(paseDe(escena));
