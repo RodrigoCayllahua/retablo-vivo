@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entrar · Retablo Vivo</title>
+<meta name="theme-color" content="#FBF7F1"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/css/app.css">
+<style>
+body{background:radial-gradient(circle at 50% 30%,#FFF4DA,#FBF7F1 60%);color:var(--ink);min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.hero{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px 18px;text-align:center}
+.hero img{width:min(56vw,250px);filter:drop-shadow(0 12px 24px rgba(225,10,10,.18));margin-bottom:12px}
+h1{font:700 clamp(40px,11vw,72px)/.9 Oswald;text-transform:uppercase}
+h1 span{color:var(--red)}
+.sub{color:var(--muted);margin:12px 0 24px;max-width:380px;line-height:1.5}
+form{width:100%;max-width:380px;text-align:left;background:#fff;color:var(--ink);padding:20px;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--red)}
+form .btn{width:100%;margin-top:18px}
+.idiomas{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.idiomas button{font:600 12px Inter;border:1.5px solid var(--ink);background:#fff;padding:6px 9px;cursor:pointer}
+.idiomas button.on{background:var(--ink);color:#fff}
+</style></head>
+<body>
+<div class="band"></div>
+<canvas id="fx"></canvas>
+<main class="hero">
+  <img src="/assets/retablo.png" alt="Retablo ayacuchano" id="ret">
+  <h1 class="O">Retablo <span>Vivo</span></h1>
+  <p class="sub" data-t="sub">Apunta tu celular al retablo y mira cómo cobra vida con música y narración de Ayacucho.</p>
+  <form id="f">
+    <label for="n" data-t="nom">Tu nombre</label>
+    <input id="n" autocomplete="given-name" required minlength="2" maxlength="60" placeholder="Ej. María">
+    <label for="p" data-t="pais">¿De dónde nos visitas?</label>
+    <input id="p" list="paises" maxlength="40" value="Perú">
+    <datalist id="paises"><option>Perú<option>Argentina<option>Bolivia<option>Brasil<option>Chile<option>Colombia<option>Ecuador<option>España<option>Estados Unidos<option>Francia<option>Alemania<option>Italia<option>Japón<option>México<option>Reino Unido</datalist>
+    <button class="btn red" data-t="go">Entrar a la experiencia ✦</button>
+  </form>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script type="module">
+import { api, toast, particulas, registrarSW } from '/js/comun.js';
+registrarSW(); particulas(document.getElementById('fx'));
+const next = new URLSearchParams(location.search).get('next') || '/';
+const destino = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+if (localStorage.getItem('rv_visitante')) location.replace(destino);
+gsap.from('#ret', { y: 40, scale: .8, opacity: 0, duration: 1.1, ease: 'back.out(1.6)' });
+gsap.from('h1,.sub,form', { y: 24, opacity: 0, duration: .8, stagger: .12, delay: .25, ease: 'power3.out' });
+gsap.to('#ret', { y: -8, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 1.2 });
+document.getElementById('f').onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    const v = await api('/visitantes', { method: 'POST', body: { nombre: n.value, pais: p.value } });
+    localStorage.setItem('rv_visitante', JSON.stringify(v));
+    gsap.to('main', { opacity: 0, y: -20, duration: .35, onComplete: () => location.replace(destino) });
+  } catch (e) { toast(e.message); }
+};
+</script>
+</body></html>

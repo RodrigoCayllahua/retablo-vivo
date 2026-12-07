@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel · Retablo Vivo</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+header{background:#fff;color:var(--ink);padding:14px 0;border-bottom:2px solid var(--ink)}header .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header b{font:700 20px Oswald;text-transform:uppercase}header b span{color:var(--red)}
+h2{font:700 22px Oswald;text-transform:uppercase;margin:28px 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px}
+.kpi{padding:14px}.kpi small{font:700 11px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}.kpi div{font:700 34px Oswald}
+.prog{height:12px;background:#eee;border:2px solid var(--ink);margin-top:6px}.prog i{display:block;height:100%;background:var(--green)}
+table{width:100%;border-collapse:collapse;background:#fff;border:2px solid var(--ink);font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid #ddd;text-align:left}th{background:var(--red2);color:var(--ink);font:600 12px Inter;letter-spacing:.08em;text-transform:uppercase}
+.est{font:700 11px Inter;padding:3px 7px;text-transform:uppercase}.est.disponible{background:var(--green2);color:var(--green)}.est.vendido{background:var(--red2);color:var(--red)}
+.tbl{overflow:auto}
+td .btn{font-size:12px;padding:6px 10px;box-shadow:2px 2px 0 var(--red)}
+dialog{border:2px solid var(--ink);box-shadow:8px 8px 0 var(--red);padding:20px;width:min(440px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.yape{background:#742284;color:#fff;padding:12px 14px;margin:10px 0;font-weight:600}.yape code{font:700 18px ui-monospace,monospace;display:block;margin-top:4px}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#login{max-width:380px;margin:60px auto;padding:22px}
+#mapaAdm{height:300px;border:2px solid var(--ink)}
+.oculto{display:none!important}
+</style></head>
+<body>
+<div class="band"></div>
+<header><div class="wrap"><b>Retablo <span>Vivo</span> · Panel</b><div id="tools" class="oculto" style="display:flex;gap:8px;flex-wrap:wrap">
+  <a class="btn ghost" href="/ar" target="_blank">▶ Probar AR</a><a class="btn ghost" href="/tarjetas" target="_blank">🖨 Tarjetas QR</a><button class="btn ghost" id="bak">⬇ Respaldo</button>
+  <label class="btn ghost" style="margin:0">⬆ Restaurar<input type="file" id="res" accept=".json" hidden></label><button class="btn red" id="salir">Salir</button></div></div></header>
+
+<form id="login" class="card"><b class="O" style="font-size:22px">Ingreso del vendedor</b>
+  <label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required>
+  <button class="btn red" style="width:100%;margin-top:16px">Entrar</button></form>
+
+<main class="wrap oculto" id="app">
+  <div class="kpis" id="kpis"></div>
+  <h2>Ejemplares (20)</h2><div class="tbl"><table><thead><tr><th>Código</th><th>Escena</th><th>Estado</th><th>Escaneos</th><th>Celulares</th><th></th></tr></thead><tbody id="ejs"></tbody></table></div>
+  <h2>Ventas</h2><div class="tbl"><table><thead><tr><th>Fecha</th><th>Ejemplar</th><th>Comprador</th><th>Monto</th><th>Descripción Yape</th><th>N.º op.</th><th></th></tr></thead><tbody id="vts"></tbody></table></div>
+  <h2>Puntos de venta</h2><p class="muted" style="margin-bottom:8px">Toca el mapa para agregar un punto; arrastra un marcador para corregir su ubicación.</p>
+  <div id="mapaAdm"></div><div class="tbl" style="margin-top:10px"><table><tbody id="pts"></tbody></table></div>
+  <div style="height:40px"></div>
+</main>
+
+<dialog id="dlgVenta"><form id="fv" method="dialog">
+  <b class="O" style="font-size:22px">Registrar venta</b><div id="vEj" class="muted"></div>
+  <div class="yape">Pídele al comprador que ponga en la descripción de Yape:<code id="vDesc"></code></div>
+  <label>Comprador</label><input id="vNom" required maxlength="80">
+  <div class="fila"><div><label>Celular</label><input id="vCel" inputmode="tel" maxlength="15"></div><div><label>Monto (S/)</label><input id="vMonto" type="number" min="1" step="0.5" required value="30"></div></div>
+  <div class="fila"><div><label>Medio</label><select id="vMedio"><option>Yape</option><option>Plin</option><option>Efectivo</option></select></div><div><label>N.º operación</label><input id="vOp" maxlength="20"></div></div>
+  <div style="display:flex;gap:10px;margin-top:18px"><button class="btn red" value="ok" style="flex:1">Guardar venta</button><button class="btn ghost" value="no" formnovalidate>Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dlgQR"><b class="O" style="font-size:22px">QR único del comprador</b>
+  <p class="muted" id="qTxt" style="margin:6px 0 10px"></p>
+  <div id="qImg" style="display:flex;justify-content:center;padding:10px;background:#fff;border:2px solid var(--ink)"></div>
+  <input id="qUrl" readonly style="margin-top:10px;font-size:13px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <a class="btn green" id="qWa" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost" id="qCopiar">Copiar enlace</button>
+    <button class="btn ghost" id="qNueva" title="Si la tarjeta se perdió">Cambiar QR</button><button class="btn" onclick="dlgQR.close()">Cerrar</button></div>
+  <p class="muted" style="font-size:12px;margin-top:10px">Este QR solo funciona porque el ejemplar está vendido, y en máximo 3 celulares. Entrégalo impreso en la tarjeta o envíalo por WhatsApp.</p>
+</dialog>
+
+<dialog id="dlgPunto"><form id="fp" method="dialog"><b class="O" style="font-size:22px">Punto de venta</b>
+  <label>Nombre</label><input id="pNom" required maxlength="80"><label>Dirección</label><input id="pDir" maxlength="120">
+  <label>Descripción</label><input id="pDes" maxlength="200"><div class="fila"><div><label>Horario</label><input id="pHor" maxlength="60"></div>
+  <div><label>Tipo</label><select id="pTipo"><option value="tienda">Tienda</option><option value="taller">Taller</option><option value="oficial">Oficial</option></select></div></div>
+  <div style="display:flex;gap:10px;margin-top:18px"><button class="btn red" value="ok" style="flex:1">Guardar</button><button class="btn ghost" value="no" formnovalidate>Cancelar</button></div>
+</form></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { api, toast, tokenAdmin } from '/js/comun.js';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const soles = (n) => 'S/ ' + Number(n).toFixed(2);
+login.onsubmit = async (e) => { e.preventDefault(); try { const { token } = await api('/auth/login', { method: 'POST', body: { password: pw.value } }); localStorage.setItem('rv_token', token); iniciar(); } catch (err) { toast(err.message); } };
+salir.onclick = () => { localStorage.removeItem('rv_token'); location.reload(); };
+if (tokenAdmin()) iniciar();
+
+let mapa, capa, ejemplaresCache = [];
+async function iniciar() {
+  try { await cargar(); } catch (e) { if (e.status === 401) { localStorage.removeItem('rv_token'); return; } throw e; }
+  login.classList.add('oculto'); app.classList.remove('oculto'); tools.classList.remove('oculto');
+  if (!mapa) {
+    mapa = L.map('mapaAdm').setView([-13.1588, -74.224], 14);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(mapa);
+    capa = L.layerGroup().addTo(mapa);
+    mapa.on('click', (e) => editarPunto({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    cargarPuntos();
+  }
+}
+async function cargar() {
+  const [st, ejs, vts] = await Promise.all([api('/estadisticas'), api('/ejemplares'), api('/ventas')]);
+  kpis.innerHTML = [['Vendidos', `${st.vendidos}/${st.total}<div class="prog"><i style="width:${(st.vendidos / st.total) * 100}%"></i></div>`], ['Ingresos', soles(st.ingresos)], ['Escaneos', st.activaciones], ['Visitantes', st.visitantes]]
+    .concat(st.porEscena.map((s) => [s.nombre, `${s.vendidos || 0}/${s.total}`]))
+    .map(([k, v]) => `<div class="card kpi"><small>${k}</small><div>${v}</div></div>`).join('');
+  document.getElementById('ejs').innerHTML = ejs.map((e) => `<tr><td><b>${e.codigo}</b></td><td>${esc(e.escena)}</td><td><span class="est ${e.estado}">${e.estado}</span></td><td>${e.activaciones ?? 0}</td><td>${e.celulares ?? 0}/3</td>
+    <td style="white-space:nowrap">${e.estado === 'disponible' ? `<button class="btn" data-v="${e.codigo}">Vender</button>` : `<button class="btn green" data-q="${e.codigo}">QR</button>`}</td></tr>`).join('');
+  ejemplaresCache = ejs;
+  document.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => mostrarQR(b.dataset.q)));
+  document.getElementById('vts').innerHTML = vts.length ? vts.map((v) => `<tr><td>${esc(v.fecha)}</td><td><b>${v.codigo_ejemplar}</b></td><td>${esc(v.comprador)}<br><small class="muted">${esc(v.celular)}</small></td><td>${soles(v.monto)}</td>
+    <td><code>${esc(v.descripcion_pago)}</code></td><td>${esc(v.operacion)}</td><td><button class="btn ghost" data-x="${v.id}">Anular</button></td></tr>`).join('') : '<tr><td colspan="7" class="muted">Aún no hay ventas.</td></tr>';
+  document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => vender(b.dataset.v)));
+  document.querySelectorAll('[data-x]').forEach((b) => (b.onclick = async () => { if (!confirm('¿Anular esta venta? El ejemplar vuelve a estar disponible.')) return; await api('/ventas/' + b.dataset.x, { method: 'DELETE' }); toast('Venta anulada'); cargar(); }));
+}
+async function vender(codigo) {
+  const ej = await api('/ejemplares/' + codigo);
+  vEj.textContent = `${ej.codigo} · ${ej.escena} · ejemplar ${ej.numero} de ${ej.total}`; vDesc.textContent = ej.descripcionPago;
+  fv.reset(); vMonto.value = 30; dlgVenta.showModal();
+  dlgVenta.onclose = async () => {
+    if (dlgVenta.returnValue !== 'ok') return;
+    try { await api('/ventas', { method: 'POST', body: { codigo, comprador: vNom.value, celular: vCel.value, monto: Number(vMonto.value), medio_pago: vMedio.value, operacion: vOp.value } }); toast('Venta registrada ✔'); await cargar(); mostrarQR(codigo, vNom.value, vCel.value); }
+    catch (e) { toast(e.message); }
+  };
+}
+async function cargarPuntos() {
+  const ps = await api('/puntos'); capa.clearLayers();
+  for (const p of ps) {
+    const m = L.marker([p.lat, p.lng], { draggable: true }).addTo(capa).bindTooltip(p.nombre);
+    m.on('dragend', async () => { const { lat, lng } = m.getLatLng(); await api('/puntos/' + p.id, { method: 'PUT', body: { lat, lng } }); toast('Ubicación actualizada'); cargarPuntos(); });
+  }
+  pts.innerHTML = ps.map((p) => `<tr><td><b>${esc(p.nombre)}</b><br><small class="muted">${esc(p.direccion)} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</small></td><td>${p.tipo}</td>
+    <td style="white-space:nowrap"><button class="btn ghost" data-e="${p.id}">Editar</button> <button class="btn ghost" data-d="${p.id}">Borrar</button></td></tr>`).join('');
+  pts.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => editarPunto(ps.find((p) => p.id == b.dataset.e))));
+  pts.querySelectorAll('[data-d]').forEach((b) => (b.onclick = async () => { if (confirm('¿Borrar este punto?')) { await api('/puntos/' + b.dataset.d, { method: 'DELETE' }); cargarPuntos(); } }));
+}
+function editarPunto(p) {
+  pNom.value = p.nombre || ''; pDir.value = p.direccion || ''; pDes.value = p.descripcion || ''; pHor.value = p.horario || ''; pTipo.value = p.tipo || 'tienda';
+  dlgPunto.showModal();
+  dlgPunto.onclose = async () => {
+    if (dlgPunto.returnValue !== 'ok') return;
+    const body = { nombre: pNom.value, direccion: pDir.value, descripcion: pDes.value, horario: pHor.value, tipo: pTipo.value, lat: p.lat, lng: p.lng };
+    try { await api(p.id ? '/puntos/' + p.id : '/puntos', { method: p.id ? 'PUT' : 'POST', body }); toast('Punto guardado'); cargarPuntos(); } catch (e) { toast(e.message); }
+  };
+}
+async function mostrarQR(codigo, comprador = '', celular = '') {
+  const ejs = await api('/ejemplares'); const ej = ejs.find((x) => x.codigo === codigo); if (!ej) return;
+  const url = `${location.origin}/r/${ej.clave}`;
+  qTxt.textContent = `${ej.codigo} · ${ej.escena} · ejemplar ${ej.numero} de 10${comprador ? ' · ' + comprador : ''}`;
+  qImg.innerHTML = ''; new QRCode(qImg, { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+  qUrl.value = url;
+  const tel = String(celular || '').replace(/\D/g, ''); const msg = `¡Gracias por tu compra! Este es el QR de tu Retablo Vivo (${ej.escena}, ejemplar ${ej.numero}/10). Ábrelo en tu celular y apunta la cámara a tu retablo: ${url}`;
+  qWa.href = `https://wa.me/${tel ? (tel.length === 9 ? '51' + tel : tel) : ''}?text=${encodeURIComponent(msg)}`;
+  qCopiar.onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { qUrl.select(); } };
+  qNueva.onclick = async () => { if (!confirm('¿Generar un QR nuevo? El QR anterior dejará de funcionar.')) return; await api(`/ejemplares/${codigo}/nueva-clave`, { method: 'POST' }); toast('QR cambiado'); mostrarQR(codigo, comprador, celular); };
+  if (!dlgQR.open) dlgQR.showModal();
+}
+bak.onclick = async () => { const d = await api('/respaldo'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = `retablo-vivo-respaldo-${d.generado.slice(0, 10)}.json`; a.click(); };
+res.onchange = async () => { try { const d = JSON.parse(await res.files[0].text()); const r = await api('/respaldo', { method: 'POST', body: d }); toast(`Restaurado: ${r.ventas} ventas`); cargar(); cargarPuntos(); } catch (e) { toast(e.message); } res.value = ''; };
+</script>
+</body></html>

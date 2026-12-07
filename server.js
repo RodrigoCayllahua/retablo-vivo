@@ -52,7 +52,7 @@ const SELECT_EJ = `SELECT e.codigo, e.numero, e.estado, s.id AS escena_id, s.nom
 const ejemplarPublico = (codigo) => db.get(SELECT_EJ + ' WHERE e.codigo = ?', [codigo]);
 const ejemplarPorClave = (clave) => db.get(SELECT_EJ + ' WHERE e.clave = ?', [clave]);
 const MAX_CELULARES = Number(process.env.MAX_CELULARES || 3); // celulares que pueden usar un mismo QR
-const conEscena = (f) => ({ ...f, figuras: escenaPorId(f.id)?.figuras || [], targets: escenaPorId(f.id)?.targets || [f.target_index] });
+const conEscena = (f) => ({ ...f, figuras: escenaPorId(f.id)?.figuras || [], targets: escenaPorId(f.id)?.targets || [f.target_index], vistas: escenaPorId(f.id)?.vistas || {} });
 const esAdmin = (req) => verificar((req.headers.authorization || '').replace(/^Bearer /, ''))?.rol === 'admin';
 // Envuelve rutas async para que los errores lleguen al manejador de errores
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);

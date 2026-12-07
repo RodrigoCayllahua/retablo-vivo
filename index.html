@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Retablo Vivo</title>
+<meta name="description" content="Retablos ayacuchanos que cobran vida con realidad aumentada.">
+<meta name="theme-color" content="#FBF7F1"><link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/css/app.css">
+<style>
+.top{background:radial-gradient(circle at 80% 40%,#FFF0CC,#FBF7F1 55%);color:var(--ink);border-bottom:2px solid var(--ink);position:relative;overflow:hidden;padding-bottom:34px}
+.top canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0;position:relative}
+.nav b{font:700 20px Oswald;letter-spacing:.04em;text-transform:uppercase}.nav b span{color:var(--red)}
+.nav small{color:var(--muted)}
+.hero{display:grid;grid-template-columns:1fr;gap:12px;position:relative;align-items:center}
+.hero h1{font:700 clamp(38px,10vw,70px)/.92 Oswald;text-transform:uppercase}
+.hero h1 em{font-style:normal;color:var(--red)}
+.hero p{color:var(--muted);line-height:1.55;margin:12px 0 20px;max-width:460px}
+.hero img{margin-top:18px;width:min(70vw,330px);justify-self:center;filter:drop-shadow(0 14px 26px rgba(225,10,10,.18))}
+.scan{font-size:19px;padding:17px 22px;width:100%;max-width:360px}
+.pulse{position:relative}.pulse::after{content:'';position:absolute;inset:-6px;border:2px solid var(--gold);animation:pl 1.8s infinite}
+@keyframes pl{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.12)}}
+@media(min-width:760px){.hero{grid-template-columns:1.1fr .9fr}}
+h2{font:700 28px Oswald;text-transform:uppercase;margin:34px 0 14px}
+.escenas{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.esc{padding:0;overflow:hidden}
+.esc .vis{height:190px;background:radial-gradient(circle at 50% 70%,#FFE7A8,#FBEFE3 70%);border-bottom:2px solid var(--ink);display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-top:14px;position:relative}
+.esc .vis img{height:150px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.esc .vis img:nth-child(2){height:170px;z-index:1}
+.esc .tx{padding:16px}.esc h3{font:700 22px Oswald;text-transform:uppercase}
+.esc p{font-size:14px;color:var(--muted);margin:6px 0 14px;line-height:1.5}
+.esc .acc{display:flex;gap:10px;flex-wrap:wrap}.esc .btn{font-size:13px;padding:10px 14px}
+.mapa{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;padding:18px;margin-top:8px;text-decoration:none}
+.mapa .ic{font-size:40px}
+.pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;counter-reset:p}
+.paso{background:#fff;border:2px solid var(--ink);padding:14px 14px 14px 52px;position:relative;font-size:14px;line-height:1.45}
+.paso::before{counter-increment:p;content:counter(p);position:absolute;left:12px;top:12px;width:28px;height:28px;background:var(--red);color:#fff;font:700 16px Oswald;display:grid;place-items:center}
+footer{margin:40px 0 0;background:#fff;border-top:2px solid var(--ink);color:var(--muted);padding:22px 0;font-size:13px}
+#instalar{display:none}
+</style></head>
+<body>
+<div class="band"></div>
+<header class="top"><canvas id="fx"></canvas>
+<div class="wrap">
+  <div class="nav"><b>Retablo <span>Vivo</span></b><small id="hola"></small></div>
+  <div class="hero">
+    <div>
+      <span class="tag">Huamanga · Ayacucho</span>
+      <h1 style="margin-top:12px">El retablo<br><em>cobra vida</em></h1>
+      <p>Escanea el QR único que vino con tu retablo, apunta la cámara y mira a sus personajes salir de la madera, con música y la voz de su historia.</p>
+      <a class="btn red scan pulse" href="/ar">📷 Escanear mi retablo</a>
+      <div style="margin-top:14px"><button class="btn ghost" id="instalar">⬇ Instalar app</button></div>
+    </div>
+    <img src="/assets/retablo.png" alt="Retablo ayacuchano" id="ret">
+  </div>
+</div></header>
+
+<main class="wrap">
+  <h2>Las escenas</h2>
+  <div class="escenas" id="escenas"></div>
+
+  <h2>¿Dónde comprar?</h2>
+  <a class="card mapa" href="/mapa"><span class="ic">🗺️</span>
+    <span><b class="O" style="font-size:20px">Mapa de puntos de venta</b><br>
+    <span class="muted">Encuentra dónde venden los retablos y te guiamos desde tu ubicación.</span></span></a>
+
+  <h2>Cómo funciona</h2>
+  <div class="pasos">
+    <div class="paso">Compra tu retablo con su <b>tarjeta</b> (código único y QR).</div>
+    <div class="paso">Escanea el QR o toca <b>Escanear mi retablo</b>.</div>
+    <div class="paso">Apunta a la tarjeta: aparecen los personajes con <b>música y narración</b>.</div>
+    <div class="paso">Prueba el modo <b>holograma</b> con una pirámide sobre tu celular.</div>
+  </div>
+</main>
+<footer><div class="wrap">Retablo Vivo · Proyecto de Innovación Tecnológica · UNSCH · Ayacucho, Perú</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script type="module">
+import { api, particulas, registrarSW, exigirVisitante, puedeVer } from '/js/comun.js';
+const v = exigirVisitante(); if (!v) throw 0;
+registrarSW(); particulas(document.getElementById('fx'));
+hola.textContent = 'Hola, ' + v.nombre;
+const esc = await api('/escenas');
+escenas.innerHTML = esc.map((e) => `
+  <article class="card esc"><div class="vis">${e.figuras.map((f) => `<img src="${f}" alt="">`).join('')}</div>
+  <div class="tx"><h3>${e.nombre}</h3><p>${e.descripcion}</p>
+  <div class="acc">${puedeVer(e.id) ? `<a class="btn" href="/escena?id=${e.id}">▶ Ver sin AR</a><a class="btn green" href="/holograma?id=${e.id}">✦ Holograma</a>` : `<a class="btn ghost" href="/mapa">🔒 Consíguelo aquí</a>`}</div></div></article>`).join('');
+gsap.registerPlugin(ScrollTrigger);
+gsap.from('.hero > div > *', { y: 30, opacity: 0, stagger: .1, duration: .8, ease: 'power3.out' });
+gsap.from('#ret', { scale: .7, opacity: 0, duration: 1.2, ease: 'back.out(1.5)' });
+gsap.to('#ret', { y: -10, rotation: 1, duration: 2.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+gsap.utils.toArray('.esc,.mapa,.paso').forEach((el) => gsap.from(el, { y: 40, opacity: 0, duration: .7, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 92%' } }));
+document.querySelectorAll('.esc .vis img').forEach((img, i) => gsap.to(img, { y: -6, duration: 1.2 + (i % 3) * .3, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
+let aviso; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); aviso = e; instalar.style.display = 'inline-flex'; });
+instalar.onclick = () => aviso?.prompt();
+</script>
+</body></html>
