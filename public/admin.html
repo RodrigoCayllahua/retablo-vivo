@@ -288,7 +288,10 @@ dialog::backdrop { background: rgba(14, 13, 12, 0.65); backdrop-filter: blur(4px
     <label for="usr">Correo o usuario</label>
     <input id="usr" type="text" autocomplete="username" value="admin@retablovivo.pe" required>
     <label for="pw">Contraseña</label>
-    <input id="pw" type="password" autocomplete="current-password" required placeholder="••••••••">
+    <div class="pw-wrap">
+      <input id="pw" type="password" autocomplete="current-password" required placeholder="••••••••">
+      <button type="button" class="pw-eye" id="pwEye" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar u ocultar contraseña"></button>
+    </div>
     <div style="display:flex;gap:10px;margin-top:18px">
       <button class="btn light" type="submit" style="flex:1">Entrar al estudio</button>
       <button class="btn ghost-dark" id="btnDemoAdm" type="button">Autocompletar</button>
@@ -436,6 +439,12 @@ dialog::backdrop { background: rgba(14, 13, 12, 0.65); backdrop-filter: blur(4px
   <div style="display:flex;gap:10px;margin-top:18px"><button class="btn red" value="ok" style="flex:1">Guardar</button><button class="btn ghost" value="no" formnovalidate>Cancelar</button></div>
 </form></dialog>
 
+<dialog id="dlgConfirm"><form method="dialog">
+  <b class="O" style="font-size:22px">Confirmar acción</b>
+  <p id="cMsg" style="margin:10px 0 18px;font-size:14px;color:var(--ink-soft);line-height:1.45"></p>
+  <div style="display:flex;gap:10px"><button class="btn red" value="ok" style="flex:1">Confirmar</button><button class="btn ghost" value="no">Cancelar</button></div>
+</form></dialog>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/vendor/jspdf.umd.min.js"></script>
@@ -448,6 +457,23 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const soles = (n) => 'S/ ' + Number(n).toFixed(2);
 
 btnDemoAdm.onclick = () => { usr.value = 'admin@retablovivo.pe'; pw.value = 'retablo2026'; };
+
+const OJO_VER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const OJO_OCULTAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.8 10.8 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+pwEye.innerHTML = OJO_VER;
+pwEye.onclick = () => {
+  const ver = pw.type === 'password';
+  pw.type = ver ? 'text' : 'password';
+  pwEye.innerHTML = ver ? OJO_OCULTAR : OJO_VER;
+  pwEye.setAttribute('aria-pressed', String(ver));
+};
+
+function confirmar(msg) {
+  cMsg.textContent = msg;
+  dlgConfirm.returnValue = 'no';
+  dlgConfirm.showModal();
+  return new Promise((res) => { dlgConfirm.onclose = () => res(dlgConfirm.returnValue === 'ok'); });
+}
 
 login.onsubmit = async (e) => {
   e.preventDefault();
@@ -551,8 +577,14 @@ eAud.onchange = async () => {
     audioDataUrl = '';
     return;
   }
-  audioDataUrl = await leerArchivoDataUrl(f);
-  toast('Audio cargado para la escena AR');
+  try {
+    audioDataUrl = await leerArchivoDataUrl(f);
+    toast('Audio cargado para la escena AR');
+  } catch (err) {
+    audioDataUrl = '';
+    eAud.value = '';
+    toast(err.message || 'No se pudo leer el audio');
+  }
 };
 
 let ultimaImgExp = '', ultimoTitExp = '';
@@ -714,10 +746,12 @@ async function cargarExperiencias() {
 
   expGrid.querySelectorAll('[data-expqr]').forEach((b) => (b.onclick = () => mostrarQRExp(b.dataset.expqr, b.dataset.exptit)));
   expGrid.querySelectorAll('[data-expdel]').forEach((b) => (b.onclick = async () => {
-    if (!confirm('¿Eliminar esta experiencia AR y su QR?')) return;
-    await api('/experiencias/' + b.dataset.expdel, { method: 'DELETE' });
-    toast('Experiencia eliminada');
-    cargarExperiencias();
+    if (!(await confirmar('¿Eliminar esta experiencia AR y su QR?'))) return;
+    try {
+      await api('/experiencias/' + encodeURIComponent(b.dataset.expdel), { method: 'DELETE' });
+      toast('Experiencia eliminada');
+      cargarExperiencias();
+    } catch (e) { toast(e.message || 'No se pudo eliminar'); }
   }));
 }
 
@@ -749,30 +783,44 @@ async function cargar() {
   document.getElementById('vts').innerHTML = vts.length ? vts.map((v) => `<tr><td class="mono">${esc(v.fecha)}</td><td class="mono"><b>${v.codigo_ejemplar}</b></td><td>${esc(v.comprador)}<br><small class="muted">${esc(v.celular)}</small></td><td>${soles(v.monto)}</td>
     <td><code>${esc(v.descripcion_pago)}</code></td><td>${esc(v.operacion)}</td><td><button class="btn ghost" data-x="${v.id}">Anular</button></td></tr>`).join('') : '<tr><td colspan="7" class="muted">Aún no hay ventas.</td></tr>';
   document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => vender(b.dataset.v)));
-  document.querySelectorAll('[data-x]').forEach((b) => (b.onclick = async () => { if (!confirm('¿Anular esta venta? El ejemplar vuelve a estar disponible.')) return; await api('/ventas/' + b.dataset.x, { method: 'DELETE' }); toast('Venta anulada'); cargar(); }));
+  document.querySelectorAll('[data-x]').forEach((b) => (b.onclick = async () => {
+    if (!(await confirmar('¿Anular esta venta? El ejemplar vuelve a estar disponible.'))) return;
+    try { await api('/ventas/' + b.dataset.x, { method: 'DELETE' }); toast('Venta anulada'); cargar(); }
+    catch (e) { toast(e.message || 'No se pudo anular'); }
+  }));
 }
 
 async function vender(codigo) {
-  const ej = await api('/ejemplares/' + codigo);
-  vEj.textContent = `${ej.codigo} · ${ej.escena} · ejemplar ${ej.numero} de ${ej.total}`; vDesc.textContent = ej.descripcionPago;
-  fv.reset(); vMonto.value = 30; dlgVenta.showModal();
-  dlgVenta.onclose = async () => {
-    if (dlgVenta.returnValue !== 'ok') return;
-    try { await api('/ventas', { method: 'POST', body: { codigo, comprador: vNom.value, celular: vCel.value, monto: Number(vMonto.value), medio_pago: vMedio.value, operacion: vOp.value } }); toast('Venta registrada'); await cargar(); mostrarQR(codigo, vNom.value, vCel.value); }
-    catch (e) { toast(e.message); }
-  };
+  try {
+    const ej = await api('/ejemplares/' + codigo);
+    vEj.textContent = `${ej.codigo} · ${ej.escena} · ejemplar ${ej.numero} de ${ej.total}`; vDesc.textContent = ej.descripcionPago;
+    fv.reset(); vMonto.value = 30; dlgVenta.showModal();
+    dlgVenta.onclose = async () => {
+      if (dlgVenta.returnValue !== 'ok') return;
+      try { await api('/ventas', { method: 'POST', body: { codigo, comprador: vNom.value, celular: vCel.value, monto: Number(vMonto.value), medio_pago: vMedio.value, operacion: vOp.value } }); toast('Venta registrada'); await cargar(); mostrarQR(codigo, vNom.value, vCel.value); }
+      catch (e) { toast(e.message); }
+    };
+  } catch (e) { toast(e.message || 'No se pudo cargar el ejemplar'); }
 }
 
 async function cargarPuntos() {
   const ps = await api('/puntos'); capa.clearLayers();
   for (const p of ps) {
     const m = L.marker([p.lat, p.lng], { draggable: true }).addTo(capa).bindTooltip(p.nombre);
-    m.on('dragend', async () => { const { lat, lng } = m.getLatLng(); await api('/puntos/' + p.id, { method: 'PUT', body: { lat, lng } }); toast('Ubicación actualizada'); cargarPuntos(); });
+    m.on('dragend', async () => {
+      const { lat, lng } = m.getLatLng();
+      try { await api('/puntos/' + p.id, { method: 'PUT', body: { lat, lng } }); toast('Ubicación actualizada'); cargarPuntos(); }
+      catch (e) { toast(e.message || 'Error al mover punto'); }
+    });
   }
   pts.innerHTML = ps.map((p) => `<tr><td><b>${esc(p.nombre)}</b><br><small class="muted">${esc(p.direccion)} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</small></td><td>${p.tipo}</td>
     <td style="white-space:nowrap"><button class="btn ghost" data-e="${p.id}">Editar</button> <button class="btn ghost" data-d="${p.id}">Borrar</button></td></tr>`).join('');
   pts.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => editarPunto(ps.find((p) => p.id == b.dataset.e))));
-  pts.querySelectorAll('[data-d]').forEach((b) => (b.onclick = async () => { if (confirm('¿Borrar este punto?')) { await api('/puntos/' + b.dataset.d, { method: 'DELETE' }); cargarPuntos(); } }));
+  pts.querySelectorAll('[data-d]').forEach((b) => (b.onclick = async () => {
+    if (!(await confirmar('¿Borrar este punto de venta?'))) return;
+    try { await api('/puntos/' + b.dataset.d, { method: 'DELETE' }); toast('Punto eliminado'); cargarPuntos(); }
+    catch (e) { toast(e.message || 'No se pudo eliminar'); }
+  }));
 }
 
 function editarPunto(p) {
@@ -799,11 +847,23 @@ async function mostrarQR(codigo, comprador = '', celular = '') {
   qCopiar.onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { qUrl.select(); } };
   qDesc.onclick = () => descargarQR(qImg, ej.codigo);
   qPdf.onclick = () => descargarQRenPDF(qImg, `${ej.codigo} · ${ej.escena}`, url, '', ej.codigo);
-  qNueva.onclick = async () => { if (!confirm('¿Generar un QR nuevo? El QR anterior dejará de funcionar.')) return; await api(`/ejemplares/${codigo}/nueva-clave`, { method: 'POST' }); toast('QR cambiado'); mostrarQR(codigo, comprador, celular); };
+  qNueva.onclick = async () => {
+    if (!(await confirmar('¿Generar un QR nuevo? El QR anterior dejará de funcionar.'))) return;
+    try { await api(`/ejemplares/${codigo}/nueva-clave`, { method: 'POST' }); toast('QR cambiado'); mostrarQR(codigo, comprador, celular); }
+    catch (e) { toast(e.message || 'No se pudo cambiar el QR'); }
+  };
   if (!dlgQR.open) dlgQR.showModal();
 }
 
-bak.onclick = async () => { const d = await api('/respaldo'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = `retablo-vivo-respaldo-${d.generado.slice(0, 10)}.json`; a.click(); };
+bak.onclick = async () => {
+  try {
+    const d = await api('/respaldo');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+    a.download = `retablo-vivo-respaldo-${d.generado.slice(0, 10)}.json`;
+    a.click();
+  } catch (e) { toast(e.message || 'No se pudo generar el respaldo'); }
+};
 res.onchange = async () => { try { const d = JSON.parse(await res.files[0].text()); const r = await api('/respaldo', { method: 'POST', body: d }); toast(`Restaurado: ${r.ventas} ventas`); cargar(); cargarPuntos(); } catch (e) { toast(e.message); } res.value = ''; };
 })();
 </script>

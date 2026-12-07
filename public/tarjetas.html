@@ -55,7 +55,9 @@ import { api, esAdmin, toast } from '/js/comun.js';
 if (!esAdmin()) { location.replace('/admin'); return; }
 base.textContent = location.origin + '/r/…';
 const solo = new URLSearchParams(location.search).get('c');
-const ejs = (await api('/ejemplares')).filter((e) => !solo || e.codigo === solo);
+let ejs = [];
+try { ejs = (await api('/ejemplares')).filter((e) => !solo || e.codigo === solo); }
+catch (err) { toast(err.message || 'No se pudieron cargar los ejemplares'); return; }
 const marca = { nac: '/assets/marcadores/nac_cerrado.jpg', tij: '/assets/marcadores/tij_cerrado.jpg' };
 const tarjetasData = [];
 for (const e of ejs) {
@@ -76,6 +78,7 @@ btnPdf.onclick = async () => {
     const toDataUrl = (url) => new Promise((res) => {
       const im = new Image(); im.crossOrigin = 'anonymous';
       im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); res(c.toDataURL('image/jpeg', 0.9)); };
+      im.onerror = () => res(null);
       im.src = url;
     });
     const imgs = { nac: await toDataUrl(marca.nac), tij: await toDataUrl(marca.tij) };
@@ -88,7 +91,7 @@ btnPdf.onclick = async () => {
       doc.setDrawColor(180); doc.setFillColor(255, 255, 255);
       doc.rect(x, y, 92, 60, 'FD');
       doc.setFillColor(200, 35, 30); doc.rect(x, y, 92, 2.5, 'F');
-      doc.addImage(imgs[item.e.escena_id], 'JPEG', x + 3, y + 6, 42, 50);
+      if (imgs[item.e.escena_id]) doc.addImage(imgs[item.e.escena_id], 'JPEG', x + 3, y + 6, 42, 50);
       const cv = item.qrEl.querySelector('canvas');
       const im = item.qrEl.querySelector('img');
       const qrSrc = cv ? cv.toDataURL('image/png') : im?.src;

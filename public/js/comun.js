@@ -1,13 +1,18 @@
 // Utilidades compartidas del frontend
 let wakeTimer = null;
+let lastPing = 0;
 export function iniciarDespertador() {
   if (wakeTimer) return;
   const ping = () => {
     if (document.visibilityState === 'hidden') return;
+    lastPing = Date.now();
     fetch('/ping', { cache: 'no-store' }).catch(() => {});
   };
   ping();
   wakeTimer = setInterval(ping, 8 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastPing > 4 * 60 * 1000) ping();
+  });
 }
 
 export const api = async (ruta, opciones = {}) => {
@@ -78,6 +83,277 @@ export function fadeAudio(audio, objetivo, ms = 480, alTerminar = null) {
   fades.set(audio, requestAnimationFrame(paso));
 }
 
+// Ecualizador y mezclador dual (Narración + Música de fondo) compatible con Android e iOS
+const AUDIO_KEY = 'rv_audio_mix';
+export function cargarPreferenciasAudio() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AUDIO_KEY));
+    if (raw && typeof raw === 'object') {
+      return {
+        voz: Math.max(0, Math.min(1, Number(raw.voz ?? 0.95))),
+        musica: Math.max(0, Math.min(1, Number(raw.musica ?? 0.45))),
+        eq: ['equilibrado', 'voz', 'suave', 'musica'].includes(raw.eq) ? raw.eq : 'equilibrado',
+      };
+    }
+  } catch {}
+  return { voz: 0.95, musica: 0.45, eq: 'equilibrado' };
+}
+export function guardarPreferenciasAudio(cfg) {
+  try { localStorage.setItem(AUDIO_KEY, JSON.stringify(cfg)); } catch {}
+}
+
+let sharedCtx = null;
+function getAudioCtx() {
+  if (!sharedCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) sharedCtx = new AC();
+  }
+  if (sharedCtx?.state === 'suspended') sharedCtx.resume().catch(() => {});
+  return sharedCtx;
+}
+
+export function crearPistaDoble(srcVoz, srcMusica, soloUna = false) {
+  const voz = new Audio(srcVoz);
+  voz.preload = 'auto';
+  const musica = !soloUna && srcMusica ? new Audio(srcMusica) : null;
+  if (musica) { musica.preload = 'auto'; musica.loop = true; }
+
+  let cfg = cargarPreferenciasAudio();
+  let escala = 1;
+  let conectado = false;
+  let vozGain = null, musGain = null, vozEq = null, musEq = null;
+  let escalaTimer = null;
+
+  function conectar() {
+    if (conectado) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const sv = ctx.createMediaElementSource(voz);
+      vozEq = ctx.createBiquadFilter();
+      vozGain = ctx.createGain();
+      vozGain.gain.value = 0;
+      sv.connect(vozEq).connect(vozGain).connect(ctx.destination);
+
+      if (musica) {
+        const sm = ctx.createMediaElementSource(musica);
+        musEq = ctx.createBiquadFilter();
+        musGain = ctx.createGain();
+        musGain.gain.value = 0;
+        sm.connect(musEq).connect(musGain).connect(ctx.destination);
+      }
+      conectado = true;
+      aplicarEQ(cfg.eq);
+    } catch {}
+  }
+
+  function aplicarEQ(modo) {
+    const ctx = sharedCtx;
+    if (!ctx || !vozEq) return;
+    const t = ctx.currentTime;
+    if (modo === 'voz') {
+      vozEq.type = 'peaking'; vozEq.frequency.setTargetAtTime(2200, t, 0.08); vozEq.Q.setTargetAtTime(1.1, t, 0.08); vozEq.gain.setTargetAtTime(4.5, t, 0.08);
+      if (musEq) { musEq.type = 'lowpass'; musEq.frequency.setTargetAtTime(3200, t, 0.08); }
+    } else if (modo === 'suave') {
+      vozEq.type = 'lowpass'; vozEq.frequency.setTargetAtTime(3900, t, 0.08); vozEq.Q.setTargetAtTime(0.7, t, 0.08);
+      if (musEq) { musEq.type = 'lowpass'; musEq.frequency.setTargetAtTime(4400, t, 0.08); }
+    } else {
+      vozEq.type = 'peaking'; vozEq.frequency.setTargetAtTime(2000, t, 0.08); vozEq.Q.setTargetAtTime(1.0, t, 0.08); vozEq.gain.setTargetAtTime(2.0, t, 0.08);
+      if (musEq) { musEq.type = 'lowpass'; musEq.frequency.setTargetAtTime(6500, t, 0.08); }
+    }
+  }
+
+  function aplicarVolumen(ms = 320) {
+    const vObj = (soloUna ? Math.max(cfg.voz, cfg.musica) : cfg.voz) * escala;
+    const mObj = cfg.musica * escala;
+    if (conectado && sharedCtx && vozGain) {
+      const tau = Math.max(0.02, ms / 3000);
+      const t = sharedCtx.currentTime;
+      vozGain.gain.setTargetAtTime(vObj, t, tau);
+      if (musGain) musGain.gain.setTargetAtTime(mObj, t, tau);
+      voz.volume = 1;
+      if (musica) musica.volume = 1;
+    } else {
+      fadeAudio(voz, vObj, ms);
+      if (musica) fadeAudio(musica, mObj, ms);
+    }
+  }
+
+  return {
+    voz,
+    musica,
+    async desbloquear() {
+      conectar();
+      for (const a of [voz, musica]) {
+        if (!a) continue;
+        try { a.muted = true; await a.play(); a.pause(); a.currentTime = 0; } catch {}
+        a.muted = false;
+      }
+      aplicarVolumen(10);
+    },
+    actualizar(nuevaCfg, ms = 120) {
+      cfg = { ...cfg, ...nuevaCfg };
+      aplicarEQ(cfg.eq);
+      aplicarVolumen(ms);
+    },
+    atenuar(nuevaEscala, ms = 600) {
+      escala = nuevaEscala;
+      aplicarVolumen(ms);
+    },
+    reproducir(retraso = 0, nuevaEscala = 1) {
+      clearTimeout(escalaTimer);
+      conectar();
+      escala = nuevaEscala;
+      const run = () => {
+        if (sharedCtx?.state === 'suspended') sharedCtx.resume().catch(() => {});
+        if (voz.ended) voz.currentTime = 0;
+        if (voz.paused) voz.play().catch(() => {});
+        if (musica) {
+          if (Math.abs((musica.currentTime || 0) - (voz.currentTime || 0)) > 0.6 && Number.isFinite(musica.duration)) {
+            musica.currentTime = voz.currentTime % musica.duration;
+          }
+          if (musica.paused) musica.play().catch(() => {});
+        }
+        aplicarVolumen(620);
+      };
+      if (retraso > 0) escalaTimer = setTimeout(run, retraso);
+      else run();
+    },
+    pausar(ms = 420) {
+      clearTimeout(escalaTimer);
+      escala = 0;
+      aplicarVolumen(ms);
+      setTimeout(() => {
+        if (escala === 0) {
+          voz.pause();
+          if (musica) musica.pause();
+        }
+      }, ms + 30);
+    },
+    reiniciar(retraso = 350) {
+      this.pausar(200);
+      setTimeout(() => {
+        voz.currentTime = 0;
+        if (musica) musica.currentTime = 0;
+        this.reproducir(retraso, 1);
+      }, 230);
+    },
+    get paused() { return voz.paused && (!musica || musica.paused); },
+    get ended() { return voz.ended; },
+    get currentTime() { return voz.currentTime; },
+  };
+}
+
+export function montarEcualizadorUI(btnEl, onChange, posicion = 'arriba') {
+  let cfg = cargarPreferenciasAudio();
+  const pop = document.createElement('div');
+  pop.className = 'rv-eq-pop oculto';
+  pop.innerHTML = `
+    <div class="rv-eq-head">
+      <b>Ecualizar audio</b>
+      <button type="button" class="rv-eq-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="rv-eq-row">
+      <div class="rv-eq-lbl"><span>🗣️ Narración (voz)</span><span class="mono" data-v-lbl>95%</span></div>
+      <input type="range" min="0" max="100" step="1" data-r-voz>
+    </div>
+    <div class="rv-eq-row">
+      <div class="rv-eq-lbl"><span>🎵 Música de fondo</span><span class="mono" data-m-lbl>45%</span></div>
+      <input type="range" min="0" max="100" step="1" data-r-mus>
+    </div>
+    <div class="rv-eq-presets">
+      <button type="button" data-eq="equilibrado">Equilibrado</button>
+      <button type="button" data-eq="voz">Más voz clara</button>
+      <button type="button" data-eq="suave">Voz suave</button>
+      <button type="button" data-eq="musica">Solo música</button>
+    </div>
+    <button type="button" class="rv-eq-mute" data-sil>🔇 Silenciar todo</button>
+  `;
+  document.body.appendChild(pop);
+
+  const rVoz = pop.querySelector('[data-r-voz]');
+  const rMus = pop.querySelector('[data-r-mus]');
+  const lVoz = pop.querySelector('[data-v-lbl]');
+  const lMus = pop.querySelector('[data-m-lbl]');
+  const btnSil = pop.querySelector('[data-sil]');
+
+  function refrescar() {
+    rVoz.value = Math.round(cfg.voz * 100);
+    rMus.value = Math.round(cfg.musica * 100);
+    lVoz.textContent = `${rVoz.value}%`;
+    lMus.textContent = `${rMus.value}%`;
+    pop.querySelectorAll('[data-eq]').forEach((b) => b.classList.toggle('on', b.dataset.eq === cfg.eq));
+    const todoMudo = cfg.voz <= 0.01 && cfg.musica <= 0.01;
+    btnSil.textContent = todoMudo ? '🔊 Restaurar sonido' : '🔇 Silenciar todo';
+    btnEl.textContent = todoMudo ? '🔇' : cfg.voz <= 0.01 ? '🎵 Audio' : '🎛️ Audio';
+  }
+
+  function emitir(ms = 90) {
+    guardarPreferenciasAudio(cfg);
+    refrescar();
+    onChange(cfg, ms);
+  }
+
+  rVoz.oninput = () => { cfg.voz = Number(rVoz.value) / 100; if (cfg.eq === 'musica' && cfg.voz > 0) cfg.eq = 'equilibrado'; emitir(60); };
+  rMus.oninput = () => { cfg.musica = Number(rMus.value) / 100; emitir(60); };
+
+  pop.querySelectorAll('[data-eq]').forEach((b) => {
+    b.onclick = () => {
+      const m = b.dataset.eq;
+      cfg.eq = m;
+      if (m === 'equilibrado') { cfg.voz = 0.95; cfg.musica = 0.45; }
+      else if (m === 'voz') { cfg.voz = 1.0; cfg.musica = 0.2; }
+      else if (m === 'suave') { cfg.voz = 0.85; cfg.musica = 0.35; }
+      else if (m === 'musica') { cfg.voz = 0; cfg.musica = 0.85; }
+      emitir(240);
+    };
+  });
+
+  let previo = { ...cfg };
+  btnSil.onclick = () => {
+    if (cfg.voz <= 0.01 && cfg.musica <= 0.01) {
+      cfg = previo.voz > 0.02 || previo.musica > 0.02 ? { ...previo } : { voz: 0.95, musica: 0.45, eq: 'equilibrado' };
+    } else {
+      previo = { ...cfg };
+      cfg.voz = 0; cfg.musica = 0;
+    }
+    emitir(260);
+  };
+
+  function posicionar() {
+    const r = btnEl.getBoundingClientRect();
+    const popW = Math.min(window.innerWidth - 20, 310);
+    const center = r.left + r.width / 2;
+    const left = Math.max(10, Math.min(window.innerWidth - popW - 10, center - popW / 2));
+    pop.style.width = `${popW}px`;
+    pop.style.left = `${left}px`;
+    pop.style.right = 'auto';
+    if (posicion === 'abajo') {
+      pop.style.top = 'auto';
+      pop.style.bottom = `${Math.max(14, window.innerHeight - r.top + 10)}px`;
+    } else {
+      pop.style.bottom = 'auto';
+      pop.style.top = `${Math.max(10, Math.min(window.innerHeight - 280, r.bottom + 10))}px`;
+    }
+  }
+
+  btnEl.onclick = (ev) => {
+    ev.stopPropagation();
+    const abrir = pop.classList.contains('oculto');
+    if (abrir) posicionar();
+    pop.classList.toggle('oculto', !abrir);
+  };
+  window.addEventListener('resize', () => {
+    if (!pop.classList.contains('oculto')) posicionar();
+  });
+  pop.querySelector('.rv-eq-close').onclick = () => pop.classList.add('oculto');
+  pop.addEventListener('click', (ev) => ev.stopPropagation());
+  document.addEventListener('click', () => pop.classList.add('oculto'));
+
+  refrescar();
+  return { getConfig: () => cfg, cerrar: () => pop.classList.add('oculto') };
+}
+
 export function toast(msg) {
   let t = document.querySelector('.toast');
   if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
@@ -87,9 +363,10 @@ export function toast(msg) {
 
 // Subtítulos: reparte las oraciones de la narración a lo largo del audio
 export function subtitulos(narracion, duracion, inicio = 2.5) {
-  const frases = narracion.match(/[^.!?]+[.!?]+/g) || [narracion];
-  const total = frases.reduce((s, f) => s + f.length, 0);
-  const disponible = Math.max(5, duracion - inicio - 3);
+  const frases = String(narracion || '').match(/[^.!?]+[.!?]+/g) || [String(narracion || '')];
+  const total = Math.max(1, frases.reduce((s, f) => s + f.length, 0));
+  const dur = Number.isFinite(duracion) && duracion > inicio + 3 ? duracion : 26;
+  const disponible = Math.max(5, dur - inicio - 3);
   let t = inicio;
   return frases.map((f) => { const d = (f.length / total) * disponible; const s = { desde: t, hasta: t + d, texto: f.trim() }; t += d; return s; });
 }

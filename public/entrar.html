@@ -160,7 +160,33 @@ body.spatial-bg {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.6);
 }
-.fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pw-wrap input {
+  width: 100%;
+  padding-right: 44px;
+}
+.pw-eye {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.88);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.pw-eye:hover { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.pw-eye svg { width: 17px; height: 17px; display: block; }
 .submit-row { margin-top: 18px; display: flex; gap: 10px; }
 .submit-row .btn { flex: 1; min-height: 44px; }
 
@@ -215,7 +241,7 @@ body.spatial-bg {
   .ed-orb img { width: 102px; height: 102px; }
   .ed-caption { left: 12px; right: 12px; bottom: 10px; }
   .auth-panel { padding: 16px; }
-  .accounts-grid, .fila { grid-template-columns: 1fr; }
+  .accounts-grid { grid-template-columns: 1fr; }
   .ed-specs { grid-template-columns: 1fr; gap: 6px; }
 }
 </style></head>
@@ -273,33 +299,30 @@ body.spatial-bg {
         </div>
 
         <form id="fLogin">
-          <label for="lu">Correo electrónico</label>
+          <label for="lu">Usuario o correo</label>
           <input id="lu" type="text" autocomplete="username" required placeholder="cliente@retablovivo.pe">
           <label for="lp">Contraseña</label>
-          <input id="lp" type="password" autocomplete="current-password" required placeholder="••••••••">
+          <div class="pw-wrap">
+            <input id="lp" type="password" autocomplete="current-password" required placeholder="••••••••">
+            <button type="button" class="pw-eye" data-toggle-pw="lp" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar u ocultar contraseña"></button>
+          </div>
           <div class="submit-row">
-            <button class="btn light" type="submit">Entrar a la experiencia</button>
+            <button class="btn light" id="btnLogin" type="submit">Entrar a la experiencia</button>
           </div>
         </form>
 
         <form id="fReg" class="oculto">
           <label for="rn">Nombre completo</label>
           <input id="rn" autocomplete="name" required minlength="2" maxlength="60" placeholder="Ej. María Quispe">
-          <label for="ru">Correo electrónico</label>
-          <input id="ru" type="email" autocomplete="email" required minlength="4" maxlength="80" placeholder="maria@correo.com">
-          <div class="fila">
-            <div>
-              <label for="rpais">País</label>
-              <input id="rpais" list="paises" maxlength="40" value="Perú">
-            </div>
-            <div>
-              <label for="rpw">Contraseña</label>
-              <input id="rpw" type="password" autocomplete="new-password" required minlength="4" placeholder="Mín. 4 caracteres">
-            </div>
+          <label for="ru">Usuario o correo</label>
+          <input id="ru" type="text" autocomplete="username" required minlength="3" maxlength="80" placeholder="maria@correo.com o maria123">
+          <label for="rpw">Contraseña</label>
+          <div class="pw-wrap">
+            <input id="rpw" type="password" autocomplete="new-password" required minlength="4" placeholder="Mínimo 4 caracteres">
+            <button type="button" class="pw-eye" data-toggle-pw="rpw" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar u ocultar contraseña"></button>
           </div>
-          <datalist id="paises"><option>Perú<option>Argentina<option>Bolivia<option>Brasil<option>Chile<option>Colombia<option>Ecuador<option>España<option>Estados Unidos<option>Francia<option>Alemania<option>Italia<option>Japón<option>México<option>Reino Unido</datalist>
           <div class="submit-row">
-            <button class="btn light" type="submit">Crear cuenta y escanear</button>
+            <button class="btn light" id="btnReg" type="submit">Crear cuenta y escanear</button>
           </div>
         </form>
       </div>
@@ -330,10 +353,27 @@ registrarSW();
 
 const params = new URLSearchParams(location.search);
 const rawNext = params.get('next') || '';
-const destino = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
+const destino = safeNext || '/';
 
 const ya = visitante();
-if (ya) location.replace(ya.rol === 'admin' && !rawNext ? '/admin' : destino);
+if (ya) location.replace(ya.rol === 'admin' && !safeNext ? '/admin' : destino);
+
+const OJO_VER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const OJO_OCULTAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.8 10.8 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+
+document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+  const inp = document.getElementById(btn.dataset.togglePw);
+  if (!inp) return;
+  btn.innerHTML = OJO_VER;
+  btn.onclick = () => {
+    const mostrar = inp.type === 'password';
+    inp.type = mostrar ? 'text' : 'password';
+    btn.innerHTML = mostrar ? OJO_OCULTAR : OJO_VER;
+    btn.setAttribute('aria-pressed', String(mostrar));
+    btn.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  };
+});
 
 function setTab(modo) {
   const esLogin = modo === 'login';
@@ -344,31 +384,40 @@ function setTab(modo) {
 }
 tLogin.onclick = () => setTab('login');
 tReg.onclick = () => setTab('reg');
+if (params.get('modo') === 'registro' || location.hash === '#registro') setTab('reg');
 
 async function entrarCon(usuario, password, irA) {
+  btnLogin.disabled = true;
   try {
     const res = await api('/auth/login', { method: 'POST', body: { usuario, password } });
     guardarSesion(res);
-    const meta = irA || (res.usuario.rol === 'admin' && !rawNext ? '/admin' : destino);
+    const meta = irA || (res.usuario.rol === 'admin' && !safeNext ? '/admin' : destino);
     location.replace(meta);
-  } catch (e) { toast(e.message); }
+  } catch (e) {
+    toast(e.message);
+    btnLogin.disabled = false;
+  }
 }
 
 fLogin.onsubmit = (ev) => { ev.preventDefault(); entrarCon(lu.value, lp.value); };
-qCli.onclick = () => { lu.value = 'cliente@retablovivo.pe'; lp.value = 'cliente2026'; entrarCon(lu.value, lp.value, rawNext || '/ar'); };
-qAdm.onclick = () => { lu.value = 'admin@retablovivo.pe'; lp.value = 'retablo2026'; entrarCon(lu.value, lp.value, rawNext || '/admin'); };
+qCli.onclick = () => { lu.value = 'cliente@retablovivo.pe'; lp.value = 'cliente2026'; entrarCon(lu.value, lp.value, safeNext || '/ar'); };
+qAdm.onclick = () => { lu.value = 'admin@retablovivo.pe'; lp.value = 'retablo2026'; entrarCon(lu.value, lp.value, safeNext || '/admin'); };
 
 fReg.onsubmit = async (ev) => {
   ev.preventDefault();
+  btnReg.disabled = true;
   try {
     const res = await api('/auth/registro', {
       method: 'POST',
-      body: { nombre: rn.value, usuario: ru.value, pais: rpais.value, password: rpw.value }
+      body: { nombre: rn.value.trim(), usuario: ru.value.trim(), pais: 'Perú', password: rpw.value }
     });
     guardarSesion(res);
     toast('Cuenta creada · abriendo escáner AR');
-    location.replace(rawNext || '/ar');
-  } catch (e) { toast(e.message); }
+    location.replace(safeNext || '/ar');
+  } catch (e) {
+    toast(e.message);
+    btnReg.disabled = false;
+  }
 };
 
 gsap.from('.glass-stage', { y: 18, opacity: 0, duration: 0.55, ease: 'power3.out' });

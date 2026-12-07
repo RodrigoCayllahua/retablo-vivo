@@ -29,11 +29,13 @@ function firmar(payload) {
 }
 function verificar(token) {
   if (!token || !token.includes('.')) return null;
-  const [body, sig] = token.split('.');
-  const esperado = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
-  if (sig.length !== esperado.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(esperado))) return null;
-  const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
-  return payload.exp > Date.now() ? payload : null;
+  try {
+    const [body, sig] = token.split('.');
+    const esperado = crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
+    if (sig.length !== esperado.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(esperado))) return null;
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
+    return payload.exp > Date.now() ? payload : null;
+  } catch { return null; }
 }
 function soloAdmin(req, res, next) {
   const token = (req.headers.authorization || '').replace(/^Bearer /, '');
@@ -57,7 +59,7 @@ const ejemplarPorClave = (clave) => db.get(SELECT_EJ + ' WHERE e.clave = ?', [cl
 const MAX_CELULARES = Number(process.env.MAX_CELULARES || 3); // celulares que pueden usar un mismo QR
 const conEscena = (f) => {
   const esc = escenaPorId(f.id);
-  return { ...f, audioMusica: esc?.audioMusica || null, figuras: esc?.figuras || [], targets: esc?.targets || [f.target_index], vistas: esc?.vistas || {} };
+  return { ...f, audioVoz: esc?.audioVoz || null, audioMusica: esc?.audioMusica || null, figuras: esc?.figuras || [], targets: esc?.targets || [f.target_index], vistas: esc?.vistas || {} };
 };
 const esAdmin = (req) => verificar((req.headers.authorization || '').replace(/^Bearer /, ''))?.rol === 'admin';
 // Envuelve rutas async para que los errores lleguen al manejador de errores
@@ -511,8 +513,10 @@ app.get('/qr.pdf', h(async (req, res) => {
       doc.text(url, 18, y + 83, { maxWidth: 64 });
 
       if (c.imagen_data && c.imagen_data.startsWith('data:image/')) {
-        const fmt = c.imagen_data.includes('image/png') ? 'PNG' : 'JPEG';
-        doc.addImage(c.imagen_data, fmt, 92, y + 21, 90, 68);
+        try {
+          const fmt = c.imagen_data.includes('image/png') ? 'PNG' : 'JPEG';
+          doc.addImage(c.imagen_data, fmt, 92, y + 21, 90, 68);
+        } catch {}
       }
       doc.setFontSize(9);
       doc.setTextColor(50, 50, 50);

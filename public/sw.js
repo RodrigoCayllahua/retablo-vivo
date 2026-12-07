@@ -1,5 +1,5 @@
 // Service worker: guarda la app y los recursos para abrir rápido (la API siempre va a la red).
-const CACHE = 'retablo-vivo-v8';
+const CACHE = 'retablo-vivo-v13';
 const BASE = [
   '/', '/entrar', '/ar', '/escena', '/holograma', '/mapa', '/demo',
   '/css/app.css', '/js/comun.js', '/js/escena2d.js',

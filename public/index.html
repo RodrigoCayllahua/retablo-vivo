@@ -424,7 +424,7 @@ body.spatial-bg { min-height: 100svh; display: flex; flex-direction: column; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script type="module">
-import { api, registrarSW, exigirVisitante, esAdmin, cerrarSesion } from '/js/comun.js';
+import { api, toast, registrarSW, exigirVisitante, esAdmin, cerrarSesion } from '/js/comun.js';
 (async () => {
 const v = exigirVisitante(); if (!v) return;
 registrarSW();
@@ -433,10 +433,16 @@ specUsuario.textContent = `${v.nombre} · ${esAdmin() ? 'Admin' : 'Cliente'}`;
 if (esAdmin()) admLink.classList.remove('oculto');
 salirBtn.onclick = () => cerrarSesion('/entrar');
 
-const [escenas, custom] = await Promise.all([
-  api('/escenas'),
-  api('/experiencias').catch(() => [])
-]);
+let escenas = [], custom = [];
+try {
+  [escenas, custom] = await Promise.all([
+    api('/escenas'),
+    api('/experiencias').catch(() => [])
+  ]);
+} catch (err) {
+  toast(err.message || 'No se pudieron cargar las escenas');
+  return;
+}
 
 let sel = 0, abierto = true;
 function actualizarHero() {

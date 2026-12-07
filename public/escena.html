@@ -22,7 +22,7 @@ body { min-height: 100dvh; overflow: hidden; }
 }
 .title-badge {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 72px);
+  top: calc(env(safe-area-inset-top) + 66px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -32,19 +32,40 @@ body { min-height: 100dvh; overflow: hidden; }
   border-radius: 999px;
   color: #ffffff;
   font-family: 'Oswald', sans-serif;
-  font-size: clamp(18px, 4.8vw, 30px);
+  font-size: clamp(18px, 4.6vw, 28px);
   text-transform: uppercase;
   padding: 5px 20px;
   white-space: nowrap;
 }
+#esc.esc2d .rayos { top: 45%; }
+#esc.esc2d .halo { top: 47%; width: min(82%, 520px); }
+#esc.esc2d .arco {
+  inset: auto;
+  top: calc(env(safe-area-inset-top) + 116px);
+  bottom: calc(env(safe-area-inset-bottom) + 122px);
+  left: 6%;
+  right: 6%;
+  max-width: 820px;
+  margin: 0 auto;
+}
+#esc.esc2d .figs {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 146px);
+}
+#esc.esc2d .suelo {
+  bottom: calc(env(safe-area-inset-bottom) + 132px);
+}
+#esc.esc2d .f { height: min(35svh, 46vw); max-width: 33vw; object-fit: contain; }
+#esc.esc2d .f1, #esc.esc2d .f2 { height: min(30svh, 35vw); max-width: 31vw; }
+#esc.esc2d .f0 { height: min(39svh, 43vw); max-width: 40vw; }
 #sub {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(env(safe-area-inset-bottom) + 76px);
+  bottom: calc(env(safe-area-inset-bottom) + 74px);
   z-index: 5;
   text-align: center;
-  min-height: 44px;
+  min-height: 40px;
+  pointer-events: none;
 }
 #sub span {
   display: inline-block;
@@ -92,7 +113,7 @@ body { min-height: 100dvh; overflow: hidden; }
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script type="module">
-import { api, toast, subtitulos, particulas, exigirVisitante, puedeVer, paseDe, registrarSW, fadeAudio } from '/js/comun.js';
+import { api, toast, subtitulos, particulas, exigirVisitante, puedeVer, paseDe, registrarSW, crearPistaDoble, montarEcualizadorUI } from '/js/comun.js';
 import { montarEscena, CSS_ESCENA } from '/js/escena2d.js';
 (async () => {
 if (!exigirVisitante()) return;
@@ -106,52 +127,39 @@ nom.textContent = e.nombre; holo.href = '/holograma?id=' + id;
 particulas(fx, id === 'tij' ? ['#E10A0A', '#00976E', '#F2B705'] : ['#F2B705', '#E10A0A', '#0d3fa8']);
 montarEscena(document.getElementById('esc'), e);
 
-const audioVoz = new Audio(e.audio); audioVoz.volume = 0;
-const audioMus = e.audioMusica ? new Audio(e.audioMusica) : null;
-if (audioMus) { audioMus.loop = true; audioMus.volume = 0; }
-let soloMusica = false, subs = [], registrado = false;
-const pistaActual = () => (soloMusica && audioMus ? audioMus : audioVoz);
+const pista = crearPistaDoble(e.audioVoz || e.audio, e.audioMusica);
+const eqUI = montarEcualizadorUI(modo, (cfg, ms) => {
+  pista.actualizar(cfg, ms);
+  if (cfg.voz <= 0.01) span.hidden = true;
+}, 'abajo');
 
-audioVoz.onloadedmetadata = () => (subs = subtitulos(e.narracion, audioVoz.duration));
+let subs = subtitulos(e.narracion, 26), registrado = false, desbloqueado = false;
+const actualizarSubs = () => {
+  if (Number.isFinite(pista.voz.duration) && pista.voz.duration > 3) {
+    subs = subtitulos(e.narracion, pista.voz.duration);
+  }
+};
+pista.voz.addEventListener('loadedmetadata', actualizarSubs);
+if (pista.voz.readyState >= 1) actualizarSubs();
 const span = document.querySelector('#sub span');
-audioVoz.ontimeupdate = () => {
-  if (soloMusica) { span.hidden = true; return; }
-  const s = subs.find((x) => audioVoz.currentTime >= x.desde && audioVoz.currentTime < x.hasta);
+pista.voz.ontimeupdate = () => {
+  if (eqUI.getConfig().voz <= 0.01) { span.hidden = true; return; }
+  const s = subs.find((x) => pista.currentTime >= x.desde && pista.currentTime < x.hasta);
   span.hidden = !s;
   if (s && span.textContent !== s.texto) { span.textContent = s.texto; gsap.from(span, { y: 6, opacity: 0, duration: .35, ease: 'power2.out' }); }
 };
-audioVoz.onended = () => (play.textContent = '↻ Repetir');
+pista.voz.onended = () => (play.textContent = '↻ Repetir');
 
-play.onclick = () => {
-  const a = pistaActual();
-  if (a.paused) {
-    a.volume = 0;
-    a.play().catch(() => {});
-    fadeAudio(a, 1, 550);
+play.onclick = async () => {
+  if (!desbloqueado) { desbloqueado = true; await pista.desbloquear(); }
+  if (pista.paused) {
+    pista.reproducir(0, 1);
     play.textContent = '❚❚ Pausa';
     if (!registrado) { registrado = true; api('/activaciones', { method: 'POST', body: { codigo: cod || undefined, escena: id, modo: 'video' } }).catch(() => {}); }
   } else {
-    fadeAudio(a, 0, 380, () => a.pause());
+    pista.pausar(380);
     play.textContent = '▶ Reproducir';
   }
-};
-
-modo.onclick = () => {
-  if (!audioMus) return;
-  const estabaSonando = !pistaActual().paused;
-  const pos = pistaActual().currentTime || 0;
-  const vieja = pistaActual();
-  soloMusica = !soloMusica;
-  modo.textContent = soloMusica ? '🎵 Música' : '🔊 Voz';
-  span.hidden = soloMusica;
-  toast(soloMusica ? 'Solo música andina' : 'Narración + música andina');
-  if (!estabaSonando) return;
-  fadeAudio(vieja, 0, 320, () => vieja.pause());
-  const nueva = pistaActual();
-  if (Number.isFinite(nueva.duration) && pos > 0 && pos < nueva.duration - 1) nueva.currentTime = pos;
-  nueva.volume = 0;
-  nueva.play().catch(() => {});
-  fadeAudio(nueva, 1, 480);
 };
 })();
 </script>

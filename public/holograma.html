@@ -78,7 +78,13 @@ registrarSW();
 cssEsc.textContent = CSS_ESCENA;
 const id = new URLSearchParams(location.search).get('id') || 'nac';
 if (!puedeVer(id)) { location.replace('/ar'); return; }
-const e = await api('/escenas/' + id);
+let e;
+try { e = await api('/escenas/' + id); } catch (err) {
+  const p = guia.querySelector('p');
+  if (p) p.textContent = err.message || 'No se pudo cargar la escena.';
+  ir.disabled = true;
+  return;
+}
 const audio = new Audio(e.audio); audio.loop = true; audio.volume = 0;
 ir.onclick = async () => {
   try { await document.documentElement.requestFullscreen?.(); } catch {}

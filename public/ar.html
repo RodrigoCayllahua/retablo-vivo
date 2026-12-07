@@ -163,50 +163,77 @@ a-scene { position: fixed; inset: 0; z-index: 0; }
   padding: 5px 20px;
 }
 
-#subt {
+/* Unified Bottom Stack: never overlaps on any phone */
+#bottomStack {
   position: fixed;
-  left: 14px;
-  right: 14px;
-  bottom: calc(env(safe-area-inset-bottom) + 78px);
-  z-index: 11;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  pointer-events: none;
+}
+#bottomStack * { pointer-events: auto; }
+
+#tapHint {
+  background: rgba(24, 22, 21, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  animation: pulsoSuave 1.6s ease-in-out infinite;
+}
+@keyframes pulsoSuave { 50% { transform: scale(1.03); opacity: 0.92; } }
+
+#subt {
+  width: 100%;
   text-align: center;
   pointer-events: none;
 }
 #subt span {
   display: inline-block;
-  background: rgba(24, 22, 21, 0.78);
+  background: rgba(24, 22, 21, 0.8);
   backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 18px;
+  border-radius: 16px;
   font-size: 13.5px;
-  line-height: 1.45;
-  padding: 9px 15px;
-  max-width: 520px;
+  line-height: 1.42;
+  padding: 8px 14px;
+  max-width: min(92vw, 520px);
   opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(6px);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 #subt span.on { opacity: 1; transform: none; }
+#subt span:empty { display: none; }
 
 #flot {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + 124px);
-  z-index: 12;
-  width: min(92vw, 340px);
+  position: relative;
+  width: min(92vw, 336px);
   display: flex;
   gap: 10px;
   align-items: center;
-  background: rgba(226, 222, 216, 0.9);
+  background: rgba(226, 222, 216, 0.92);
   backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 20px;
   padding: 10px 12px;
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.32);
 }
-#flot .fl-ret { position: relative; width: 66px; flex: none; }
+#flot .fl-ret { position: relative; width: 62px; flex: none; }
 #flot .fl-ret img { width: 100%; display: block; border-radius: 9px; }
 #flot #flotImg {
   position: absolute; left: 0; bottom: 0;
@@ -218,7 +245,7 @@ a-scene { position: fixed; inset: 0; z-index: 0; }
   to { transform: translateY(-5px) rotate(2deg) scale(1.06); }
 }
 #flot .fl-txt { font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
-#flot .fl-txt b { display: block; font-family: 'Oswald', sans-serif; font-size: 16px; text-transform: uppercase; color: var(--ink); }
+#flot .fl-txt b { display: block; font-family: 'Oswald', sans-serif; font-size: 15.5px; text-transform: uppercase; color: var(--ink); }
 #flotCerrar {
   position: absolute; top: -9px; right: -9px; width: 26px; height: 26px;
   border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4);
@@ -226,20 +253,15 @@ a-scene { position: fixed; inset: 0; z-index: 0; }
 }
 
 .acciones {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 12px);
-  z-index: 12;
   display: flex;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
-  padding: 0 10px;
+  max-width: 100%;
 }
 .acciones .btn {
   font-size: 12px;
-  padding: 7px 13px;
+  padding: 7px 12px;
   min-height: 34px;
 }
 #repetir.pulso { animation: pulso 1.3s ease-in-out infinite; }
@@ -249,16 +271,15 @@ a-scene { position: fixed; inset: 0; z-index: 0; }
   .hud { padding: calc(env(safe-area-inset-top) + 8px) 10px 0; }
   .hud-bar { padding: 6px 8px; gap: 6px; }
   .hud-btn { padding: 5px 9px; font-size: 11.5px; }
-  .hud-status { font-size: 11.5px; max-width: 110px; }
-  .marco { width: min(62vw, 232px); }
+  .hud-status { font-size: 11.5px; max-width: 105px; }
+  .marco { width: min(62vw, 228px); }
   .marco p span { font-size: 11.5px; padding: 6px 12px; }
-  #titulo { top: calc(env(safe-area-inset-top) + 60px); }
-  #subt { bottom: calc(env(safe-area-inset-bottom) + 62px); }
-  #subt span { font-size: 13px; padding: 8px 13px; }
-  #flot { bottom: calc(env(safe-area-inset-bottom) + 116px); }
+  #titulo { top: calc(env(safe-area-inset-top) + 58px); }
+  #subt span { font-size: 12.5px; padding: 7px 12px; }
+  .acciones .btn { font-size: 11.5px; padding: 6px 10px; min-height: 32px; }
   .inicio-card { padding: 20px 18px !important; }
-  .inicio-orb { width: 110px !important; height: 110px !important; margin-bottom: 10px !important; }
-  .inicio-card h1 { font-size: 27px !important; }
+  .inicio-orb { width: 108px !important; height: 108px !important; margin-bottom: 10px !important; }
+  .inicio-card h1 { font-size: 26px !important; }
   .inicio-card p { font-size: 12.5px !important; margin: 8px 0 14px !important; }
 }
 
@@ -418,20 +439,22 @@ a-scene { position: fixed; inset: 0; z-index: 0; }
 
 <div id="escaneo"><div class="marco"><i></i><i></i><i></i><i></i><div class="linea"></div><p><span id="scanHint">Apunta a un QR o al retablo (cerrado o abierto)</span></p></div></div>
 <div id="titulo"><small id="tSub">Retablo Vivo · AR</small><h2 id="tNom"></h2></div>
-<div id="subt"><span></span></div>
 
-<div id="flot" class="oculto"><button id="flotCerrar" aria-label="Cerrar">✕</button>
-  <div class="fl-ret"><img id="flotFondo" alt=""><img id="flotImg" alt=""></div>
-  <div class="fl-txt"><b id="flotNom"></b><span>La narración continúa… vuelve a apuntar a la imagen</span></div>
-</div>
-
-<div class="acciones" id="acciones">
-  <button class="btn red oculto" id="repetir" type="button">↻ Repetir</button>
-  <a class="btn light oculto" id="resetExp" href="/ar">Ver retablos oficiales</a>
-  <a class="btn ghost-dark" id="verSin" href="/escena?id=nac">Ver en 2D</a>
-  <a class="btn green" id="holo" href="/holograma?id=nac">Holograma</a>
-  <a class="btn light oculto" id="abrirFuera" href="/ar" target="_blank" rel="noopener">Abrir cámara en pestaña</a>
-  <button class="btn red oculto" id="preg" type="button">Pregúntale</button>
+<div id="bottomStack">
+  <div id="tapHint" class="oculto">Toca la puerta o la pantalla para abrir y narrar</div>
+  <div id="flot" class="oculto"><button id="flotCerrar" aria-label="Cerrar">✕</button>
+    <div class="fl-ret"><img id="flotFondo" alt=""><img id="flotImg" alt=""></div>
+    <div class="fl-txt"><b id="flotNom"></b><span>La narración continúa… vuelve a apuntar a la imagen</span></div>
+  </div>
+  <div id="subt"><span></span></div>
+  <div class="acciones" id="acciones">
+    <button class="btn red oculto" id="repetir" type="button">↻ Repetir</button>
+    <a class="btn light oculto" id="resetExp" href="/ar">Ver retablos oficiales</a>
+    <a class="btn ghost-dark" id="verSin" href="/escena?id=nac">Ver en 2D</a>
+    <a class="btn green" id="holo" href="/holograma?id=nac">Holograma</a>
+    <a class="btn light oculto" id="abrirFuera" href="/ar" target="_blank" rel="noopener">Abrir cámara en pestaña</a>
+    <button class="btn red oculto" id="preg" type="button">Pregúntale</button>
+  </div>
 </div>
 
 <div id="marcadores" class="oculto">
@@ -467,7 +490,7 @@ a-scene { position: fixed; inset: 0; z-index: 0; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script type="module">
-import { api, toast, subtitulos, exigirVisitante, registrarSW, activarQR, pases, paseDe, puedeVer, esAdmin, fadeAudio } from '/js/comun.js';
+import { api, toast, subtitulos, exigirVisitante, registrarSW, activarQR, pases, paseDe, puedeVer, esAdmin, crearPistaDoble, montarEcualizadorUI } from '/js/comun.js';
 (async () => {
 const v = exigirVisitante(); if (!v) return;
 registrarSW();
@@ -539,14 +562,14 @@ function mostrarSub(txt) {
   setTimeout(() => { subSpan.textContent = txt; if (txt) subSpan.classList.add('on'); }, 160);
 }
 
-let modoAudio = 'voz'; // 'voz' (narración + música), 'musica' (solo fondo musical), 'silencio'
 let actual = null;
 const estado = {};
+let customPista = null;
 
-const audioActivoDe = (s) => (modoAudio === 'musica' && s.musica ? s.musica : s.audio);
-function actualizarBtnAudio() {
-  $('mute').textContent = modoAudio === 'voz' ? '🔊 Voz' : modoAudio === 'musica' ? '🎵 Música' : '🔇';
-}
+const eqUI = montarEcualizadorUI($('mute'), (cfg, ms) => {
+  if (customPista) customPista.actualizar(cfg, ms);
+  Object.values(estado).forEach((s) => s.pista?.actualizar(cfg, ms));
+}, 'arriba');
 
 // ---------- MODO A: Experiencia AR personalizada creada por el Administrador (?exp=<clave>) ----------
 let customExp = null;
@@ -584,11 +607,11 @@ if (!customExp) {
   else $('inicioTxt').textContent = `Hola ${v.nombre} · Activa tu cámara para escanear códigos QR y retablos en vivo.`;
 }
 
-// Crear <a-scene> dinámicamente con tracking suavizado anti-vibración para celulares Android
+// Crear <a-scene> dinámicamente con tracking estable + respuesta rápida al acercar/alejar
 const escenaEl = document.createElement('a-scene');
 escenaEl.id = 'escena';
 const targetSrc = customExp ? `/api/experiencias/${encodeURIComponent(customExp.clave)}/target.mind` : '/assets/targets.mind';
-escenaEl.setAttribute('mindar-image', `imageTargetSrc: ${targetSrc}; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1; filterMinCF: 0.00035; filterBeta: 0.008; warmupTolerance: 1; missTolerance: 18`);
+escenaEl.setAttribute('mindar-image', `imageTargetSrc: ${targetSrc}; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 0.025; warmupTolerance: 1; missTolerance: 22`);
 escenaEl.setAttribute('color-space', 'sRGB');
 escenaEl.setAttribute('renderer', 'colorManagement: true; antialias: true; alpha: true');
 escenaEl.setAttribute('vr-mode-ui', 'enabled: false');
@@ -661,8 +684,7 @@ if (customExp) {
   escenaEl.appendChild(target);
   document.body.appendChild(escenaEl);
 
-  const customAudio = customExp.audio_data ? new Audio(customExp.audio_data) : null;
-  if (customAudio) customAudio.volume = 0;
+  customPista = customExp.audio_data ? crearPistaDoble(customExp.audio_data, null, true) : null;
   const subsCustom = subtitulos(customExp.descripcion || customExp.titulo, 22, 0.5);
   let customVisto = false, subTimer = null;
 
@@ -675,23 +697,25 @@ if (customExp) {
     gsap.fromTo('#titulo', { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' });
     gsap.to('#titulo', { opacity: 0, delay: 4, duration: 0.7 });
 
-    if (modoAudio !== 'silencio') {
-      if (customAudio) {
-        if (customAudio.paused) { customAudio.currentTime = 0; customAudio.volume = 0; customAudio.play().catch(() => {}); }
-        fadeAudio(customAudio, 1, 600);
+    const cfg = eqUI.getConfig();
+    const haySonido = cfg.voz > 0.01 || cfg.musica > 0.01;
+    if (haySonido) {
+      if (customPista) {
+        customPista.reproducir(0, 1);
       } else if (customExp.descripcion && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(customExp.descripcion);
         utt.lang = 'es-PE';
+        utt.volume = cfg.voz;
         window.speechSynthesis.speak(utt);
       }
     }
 
     clearInterval(subTimer);
-    if (customAudio) {
+    if (customPista) {
       subTimer = setInterval(() => {
-        if (customAudio.paused) return;
-        const t = customAudio.currentTime;
+        if (customPista.paused || eqUI.getConfig().voz <= 0.01) { mostrarSub(''); return; }
+        const t = customPista.currentTime;
         mostrarSub((subsCustom.find((x) => t >= x.desde && t < x.hasta) || {}).texto || '');
       }, 220);
     } else if (customExp.descripcion) {
@@ -708,19 +732,9 @@ if (customExp) {
     gsap.to('#escaneo', { opacity: 0.7, duration: 0.4, ease: 'power2.out' });
     mostrarSub('');
     clearInterval(subTimer);
-    if (customAudio) fadeAudio(customAudio, 0, 480, () => customAudio.pause());
+    if (customPista) customPista.pausar(480);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   });
-
-  $('mute').onclick = () => {
-    modoAudio = modoAudio === 'silencio' ? 'voz' : 'silencio';
-    actualizarBtnAudio();
-    if (customAudio) {
-      if (modoAudio === 'silencio') fadeAudio(customAudio, 0, 380, () => customAudio.pause());
-      else { customAudio.play().catch(() => {}); fadeAudio(customAudio, 1, 450); }
-    }
-    if (modoAudio === 'silencio' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-  };
 } else {
   // Retablos oficiales con puertas batientes
   const GEO = await fetch('/assets/rv/geo.json').then((r) => r.json());
@@ -759,85 +773,110 @@ if (customExp) {
         animation__o: `property: material.opacity; from: 1; to: 0; loop: true; dur: ${dur}; delay: ${dl}; easing: easeInQuad` });
     }
     escenaEl.appendChild(t);
-    const vista = { rig, figs, puertas, auras: [...rig.querySelectorAll('.aura')], abierta: false, timer: null };
+    const vista = { rig, figs, puertas, auras: [...rig.querySelectorAll('.aura')], abierta: false, estado: 'cerrada', timer: null, autoTimer: null, bobTimer: null, visible: false };
     t.addEventListener('targetFound', () => encontrado(e.id, vista));
     t.addEventListener('targetLost', () => perdido(e.id, vista));
     estado[e.id].vistas.push(vista);
   }
 
+  function mostrarCerrado(vista) {
+    clearTimeout(vista.bobTimer);
+    const { rig, figs, puertas, auras } = vista;
+    ['animation__in', 'animation__z', 'animation__s', 'animation__bob', 'animation__sway'].forEach((a) => figs.removeAttribute(a));
+    puertas.forEach((p) => { p.removeAttribute('animation__open'); p.setAttribute('rotation', '0 0 0'); });
+    figs.setAttribute('position', '0 0 0.01'); figs.setAttribute('scale', '1 1 1'); figs.setAttribute('rotation', '0 0 0');
+    auras.forEach((a) => { a.removeAttribute('animation__f'); a.setAttribute('material', 'opacity', 0); });
+    rig.setAttribute('animation__in', 'property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 420; easing: easeOutCubic');
+    vista.abierta = false;
+    vista.estado = 'cerrada';
+  }
+
   function animarApertura(vista, desdeCero = true) {
+    clearTimeout(vista.bobTimer);
     const { rig, figs, puertas, auras } = vista;
     ['animation__in', 'animation__z', 'animation__s', 'animation__bob', 'animation__sway'].forEach((a) => figs.removeAttribute(a));
     const abrir = (dl) => {
-      puertas.forEach((p) => p.setAttribute('animation__open', `property: rotation; from: 0 0 0; to: 0 ${p.dataset.sx * 155} 0; dur: 1700; delay: ${dl}; easing: easeInOutSine`));
-      figs.setAttribute('animation__z', `property: position; from: 0 0 0.01; to: 0 0.03 0.22; dur: 1200; delay: ${dl + 700}; easing: easeOutCubic`);
-      figs.setAttribute('animation__s', `property: scale; from: 1 1 1; to: 1.12 1.12 1; dur: 1200; delay: ${dl + 700}; easing: easeOutCubic`);
-      setTimeout(() => {
+      puertas.forEach((p) => p.setAttribute('animation__open', `property: rotation; from: 0 0 0; to: 0 ${p.dataset.sx * 155} 0; dur: 1450; delay: ${dl}; easing: easeInOutSine`));
+      figs.setAttribute('animation__z', `property: position; from: 0 0 0.01; to: 0 0.03 0.22; dur: 1100; delay: ${dl + 450}; easing: easeOutCubic`);
+      figs.setAttribute('animation__s', `property: scale; from: 1 1 1; to: 1.12 1.12 1; dur: 1100; delay: ${dl + 450}; easing: easeOutCubic`);
+      vista.bobTimer = setTimeout(() => {
+        if (vista.estado !== 'abierta') return;
         figs.setAttribute('animation__bob', 'property: position; from: 0 0.03 0.22; to: 0 0.065 0.25; dir: alternate; loop: true; dur: 2100; easing: easeInOutSine');
         figs.setAttribute('animation__sway', 'property: rotation; from: 0 -5 -1; to: 0 5 1; dir: alternate; loop: true; dur: 2800; easing: easeInOutSine');
-      }, dl + 1950);
-      auras.forEach((a) => a.setAttribute('animation__f', `property: material.opacity; from: 0; to: 1; dur: 1300; delay: ${dl + 450}`));
+      }, dl + 1600);
+      auras.forEach((a) => a.setAttribute('animation__f', `property: material.opacity; from: 0; to: 1; dur: 1100; delay: ${dl + 300}`));
     };
     if (desdeCero) {
       puertas.forEach((p) => { p.removeAttribute('animation__open'); p.setAttribute('rotation', '0 0 0'); });
       figs.setAttribute('position', '0 0 0.01'); figs.setAttribute('scale', '1 1 1'); figs.setAttribute('rotation', '0 0 0');
       auras.forEach((a) => { a.removeAttribute('animation__f'); a.setAttribute('material', 'opacity', 0); });
-      rig.setAttribute('animation__in', 'property: scale; from: 0.001 0.001 0.001; to: 1 1 1; dur: 680; easing: easeOutCubic');
-      abrir(600);
+      rig.setAttribute('scale', '1 1 1');
+      abrir(60);
     } else rig.setAttribute('scale', '1 1 1');
     vista.abierta = true;
+    vista.estado = 'abierta';
   }
 
   for (const e of escenas) {
-    const audio = new Audio(e.audio); audio.preload = 'auto'; audio.volume = 0;
-    const musica = e.audioMusica ? new Audio(e.audioMusica) : null;
-    if (musica) { musica.preload = 'auto'; musica.loop = true; musica.volume = 0; }
-    estado[e.id] = { e, audio, musica, subs: subtitulos(e.narracion, 26), visto: false, visibles: 0, vistas: [] };
-    audio.addEventListener('loadedmetadata', () => { estado[e.id].subs = subtitulos(e.narracion, audio.duration); });
-    audio.addEventListener('ended', () => { if (actual === e.id) { mostrarSub(''); $('repetir').classList.add('pulso'); } });
+    const pista = crearPistaDoble(e.audioVoz || e.audio, e.audioMusica);
+    estado[e.id] = { e, pista, subs: subtitulos(e.narracion, 26), visto: false, visibles: 0, vistas: [] };
+    const syncSubs = () => {
+      if (Number.isFinite(pista.voz.duration) && pista.voz.duration > 3) {
+        estado[e.id].subs = subtitulos(e.narracion, pista.voz.duration);
+      }
+    };
+    pista.voz.addEventListener('loadedmetadata', syncSubs);
+    if (pista.voz.readyState >= 1) syncSubs();
+    pista.voz.addEventListener('ended', () => { if (actual === e.id) { mostrarSub(''); $('repetir').classList.add('pulso'); } });
     for (const ti of (e.targets || [e.target_index])) construirVista(e, ti, (e.vistas || {})[ti] || 'cerrado');
   }
   document.body.appendChild(escenaEl);
 
-  function reproducirSuave(s, retraso = 0) {
-    if (modoAudio === 'silencio') return;
-    const pista = audioActivoDe(s);
-    const otra = pista === s.audio ? s.musica : s.audio;
-    if (otra && !otra.paused) fadeAudio(otra, 0, 320, () => otra.pause());
-    if (pista.ended) pista.currentTime = 0;
-    const iniciar = () => {
-      if (modoAudio === 'silencio') return;
-      if (pista.paused) {
-        pista.volume = 0;
-        pista.play().catch(() => {});
-      }
-      fadeAudio(pista, 1, 680);
-    };
-    if (retraso > 0) setTimeout(iniciar, retraso);
-    else iniciar();
+  function abrirYComenzar(id, vista, inmediata = false) {
+    const s = estado[id];
+    if (!s || !vista) return;
+    clearTimeout(vista.autoTimer);
+    $('tapHint').classList.add('oculto');
+    if (vista.estado !== 'abierta') {
+      animarApertura(vista, true);
+    }
+    const enCurso = !s.pista.paused && s.pista.currentTime > 0;
+    if (!enCurso) s.pista.reproducir(inmediata ? 80 : 220, 1);
+    else s.pista.atenuar(1, 420);
   }
 
   function encontrado(id, vista) {
     if (!puedeVer(id)) { toast(`Inicia sesión para ver ${estado[id].e.nombre}`); return; }
-    const s = estado[id]; clearTimeout(vista.timer); s.visibles++;
+    const s = estado[id]; clearTimeout(vista.timer); clearTimeout(vista.autoTimer);
+    vista.visible = true;
+    s.visibles++;
     const nuevo = actual !== id; actual = id;
     if (navigator.vibrate) navigator.vibrate(25);
     setEstado(s.e.nombre);
-    gsap.to('#escaneo', { opacity: 0, duration: .35, ease: 'power2.out' }); ocultarFlot();
-    if (nuevo) { $('tNom').textContent = s.e.nombre; gsap.fromTo('#titulo', { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .55, ease: 'power2.out' }); gsap.to('#titulo', { opacity: 0, delay: 4, duration: .8 }); }
-    const pista = audioActivoDe(s);
-    const enCurso = !pista.paused && pista.currentTime > 0;
-    animarApertura(vista, !vista.abierta || (!enCurso && pista.ended));
+    gsap.to('#escaneo', { opacity: 0, duration: .3, ease: 'power2.out' }); ocultarFlot();
+    if (nuevo) {
+      $('tNom').textContent = s.e.nombre;
+      gsap.fromTo('#titulo', { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: .45, ease: 'power2.out' });
+      gsap.to('#titulo', { opacity: 0, delay: 2.8, duration: .7 });
+    }
     for (const [otro, o] of Object.entries(estado)) {
       if (otro !== id) {
-        if (!o.audio.paused) fadeAudio(o.audio, 0, 350, () => o.audio.pause());
-        if (o.musica && !o.musica.paused) fadeAudio(o.musica, 0, 350, () => o.musica.pause());
+        o.vistas.forEach((ov) => clearTimeout(ov.autoTimer));
+        if (!o.pista.paused) o.pista.pausar(350);
       }
     }
-    if (!enCurso) {
-      reproducirSuave(s, nuevo || !vista.abierta ? 500 : 0);
-    } else if (modoAudio !== 'silencio') {
-      fadeAudio(pista, 1, 480);
+    const enCurso = !s.pista.paused && s.pista.currentTime > 0;
+    if (!vista.abierta || (!enCurso && s.pista.ended)) {
+      mostrarCerrado(vista);
+      $('tapHint').classList.remove('oculto');
+      vista.autoTimer = setTimeout(() => {
+        if (actual === id && vista.visible && vista.estado === 'cerrada') abrirYComenzar(id, vista, false);
+      }, 1000);
+    } else {
+      animarApertura(vista, false);
+      $('tapHint').classList.add('oculto');
+      if (!enCurso) s.pista.reproducir(0, 1);
+      else s.pista.atenuar(1, 420);
     }
     $('verSin').href = `/escena?id=${id}`; $('holo').href = `/holograma?id=${id}`;
     $('repetir').classList.remove('oculto');
@@ -846,69 +885,63 @@ if (customExp) {
   function perdido(id, vista) {
     if (!puedeVer(id)) return;
     const s = estado[id];
+    clearTimeout(vista.autoTimer);
+    vista.visible = false;
     vista.timer = setTimeout(() => {
       s.visibles = Math.max(0, s.visibles - 1);
       if (s.visibles === 0 && actual === id) {
-        mostrarFlot(id);
-        const pista = audioActivoDe(s);
-        if (!pista.paused) fadeAudio(pista, 0.28, 700);
+        $('tapHint').classList.add('oculto');
+        if (vista.abierta) mostrarFlot(id);
+        else gsap.to('#escaneo', { opacity: .85, duration: .35 });
+        if (!s.pista.paused) s.pista.atenuar(0.28, 700);
       }
     }, 850);
   }
   function mostrarFlot(id) {
     const s = estado[id];
     $('flotImg').src = RV(id, 'figuras'); $('flotFondo').src = RV(id, 'centro'); $('flotNom').textContent = s.e.nombre;
-    $('flot').classList.remove('oculto'); gsap.fromTo('#flot', { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: .48, ease: 'power3.out' });
+    $('flot').classList.remove('oculto'); gsap.fromTo('#flot', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .42, ease: 'power3.out' });
     gsap.to('#escaneo', { opacity: .55, duration: .4 });
   }
-  function ocultarFlot() { if (!$('flot').classList.contains('oculto')) gsap.to('#flot', { opacity: 0, y: 20, duration: .3, ease: 'power2.in', onComplete: () => $('flot').classList.add('oculto') }); }
+  function ocultarFlot() { if (!$('flot').classList.contains('oculto')) gsap.to('#flot', { opacity: 0, y: 18, duration: .25, ease: 'power2.in', onComplete: () => $('flot').classList.add('oculto') }); }
+
+  // Tocar la pantalla/puerta abre al instante (antes del segundo) o activa la narración
+  document.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('.hud, .acciones, #flot, #marcadores, #guia, .rv-eq-pop, #inicio, button, a, input')) return;
+    if (!actual) return;
+    const s = estado[actual];
+    const cerrada = s.vistas.find((v) => v.visible && v.estado === 'cerrada');
+    if (cerrada) {
+      abrirYComenzar(actual, cerrada, true);
+    } else if (s.pista.paused && !s.pista.ended) {
+      s.pista.reproducir(0, 1);
+    }
+  });
 
   setInterval(() => {
     if (!actual) return;
     const s = estado[actual];
-    if (modoAudio !== 'voz' || s.audio.paused) { mostrarSub(''); return; }
-    const t = s.audio.currentTime;
+    if (eqUI.getConfig().voz <= 0.01 || s.pista.voz.paused) { mostrarSub(''); return; }
+    const t = s.pista.currentTime;
     mostrarSub((s.subs.find((x) => t >= x.desde && t < x.hasta) || {}).texto || '');
   }, 220);
 
   $('repetir').onclick = () => {
     if (!actual) return toast('Apunta primero al retablo');
     const s = estado[actual]; $('repetir').classList.remove('pulso');
-    const pista = audioActivoDe(s);
-    fadeAudio(pista, 0, 220, () => {
-      pista.currentTime = 0;
-      reproducirSuave(s, 350);
+    s.pista.pausar(180);
+    s.vistas.forEach((v) => {
+      if (v.visible || v.abierta) {
+        mostrarCerrado(v);
+        setTimeout(() => abrirYComenzar(actual, v, true), 380);
+      }
     });
-    s.vistas.forEach((v) => { if (v.abierta) animarApertura(v, true); });
   };
   $('flotCerrar').onclick = () => {
-    if (actual) {
-      const s = estado[actual];
-      if (!s.audio.paused) fadeAudio(s.audio, 0, 420, () => s.audio.pause());
-      if (s.musica && !s.musica.paused) fadeAudio(s.musica, 0, 420, () => s.musica.pause());
-    }
+    if (actual) estado[actual].pista.pausar(420);
+    $('tapHint').classList.add('oculto');
     ocultarFlot(); actual = null; setEstado('Buscando QR o retablo…'); mostrarSub('');
     gsap.to('#escaneo', { opacity: 1, duration: .4 });
-  };
-  $('mute').onclick = () => {
-    modoAudio = modoAudio === 'voz' ? 'musica' : modoAudio === 'musica' ? 'silencio' : 'voz';
-    actualizarBtnAudio();
-    toast(modoAudio === 'voz' ? 'Narración + música andina' : modoAudio === 'musica' ? 'Solo música ambiental' : 'Audio silenciado');
-    if (!actual) return;
-    const s = estado[actual];
-    if (modoAudio === 'silencio') {
-      if (!s.audio.paused) fadeAudio(s.audio, 0, 360, () => s.audio.pause());
-      if (s.musica && !s.musica.paused) fadeAudio(s.musica, 0, 360, () => s.musica.pause());
-    } else {
-      const nueva = audioActivoDe(s);
-      const vieja = nueva === s.audio ? s.musica : s.audio;
-      const pos = vieja && !vieja.paused ? vieja.currentTime : 0;
-      if (vieja && !vieja.paused) fadeAudio(vieja, 0, 380, () => vieja.pause());
-      if (Number.isFinite(nueva.duration) && pos > 0 && pos < nueva.duration - 1) nueva.currentTime = pos;
-      nueva.volume = 0;
-      nueva.play().catch(() => {});
-      fadeAudio(nueva, s.visibles > 0 ? 1 : 0.28, 520);
-    }
   };
 }
 
@@ -986,8 +1019,11 @@ async function detectarCamaras() {
   } catch {}
 }
 
+let cambiandoCam = false;
 $('btnCam').onclick = async () => {
-  if (camaras.length < 2) return;
+  if (camaras.length < 2 || cambiandoCam) return;
+  cambiandoCam = true;
+  $('btnCam').disabled = true;
   camIdx = (camIdx + 1) % camaras.length;
   setEstado('Cambiando cámara…');
   try {
@@ -997,21 +1033,23 @@ $('btnCam').onclick = async () => {
       vid.srcObject?.getTracks().forEach((tr) => tr.stop());
       vid.remove();
     });
+    await new Promise((r) => setTimeout(r, 150));
     sys.start();
-  } catch { toast('No se pudo cambiar de cámara'); }
+  } catch {
+    toast('No se pudo cambiar de cámara');
+  } finally {
+    cambiandoCam = false;
+    $('btnCam').disabled = false;
+  }
 };
 
 $('empezar').onclick = async () => {
   $('empezar').disabled = true;
   $('empezar').textContent = 'Abriendo cámara…';
   setEstado('Iniciando cámara…');
+  if (customPista) await customPista.desbloquear();
   for (const s of Object.values(estado)) {
-    for (const a of [s.audio, s.musica]) {
-      if (!a) continue;
-      try { a.muted = true; await a.play(); a.pause(); a.currentTime = 0; } catch {}
-      a.muted = false;
-      a.volume = 0;
-    }
+    if (s.pista) await s.pista.desbloquear();
   }
   gsap.to('#inicio', { opacity: 0, duration: .4, ease: 'power2.out', onComplete: () => $('inicio')?.remove() });
   const arranca = () => {

@@ -19,6 +19,7 @@ export const ESCENAS = [
       'Los artesanos de Huamanga guardan esta historia dentro de un retablo, para que nunca se olvide. ' +
       'Y hoy, gracias a tu celular, vuelve a cobrar vida.',
     audio: '/assets/audio/nac.mp3',
+    audioVoz: '/assets/audio/nac_voz.mp3',
     audioMusica: '/assets/audio/nac_musica.mp3',
     targetIndex: 0,
     // Marcadores (public/assets/targets.mind): 0 = retablo cerrado, 2 = retablo abierto
@@ -41,6 +42,7 @@ export const ESCENAS = [
       'Desde dos mil diez, la danza de las tijeras es Patrimonio Cultural Inmaterial de la Humanidad. ' +
       'Los retablistas de Huamanga la guardan en madera y color, y hoy, en tu celular, vuelve a bailar.',
     audio: '/assets/audio/tij.mp3',
+    audioVoz: '/assets/audio/tij_voz.mp3',
     audioMusica: '/assets/audio/tij_musica.mp3',
     targetIndex: 1,
     // 1 = retablo cerrado, 3 = retablo abierto
